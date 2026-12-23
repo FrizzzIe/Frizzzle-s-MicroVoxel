@@ -1,0 +1,139 @@
+// What the -Pmicrovoxel… properties ask of the development runs, the same for both loaders:
+// devRun('client') or devRun('server') gives the system properties, JVM and program arguments and run directory,
+// and each loader's build hands them to its own kind of run.
+
+ext.devRun = { String side ->
+	def run = [properties: [:], jvmArgs: [], programArgs: [], directory: null]
+	def has = { String name -> project.hasProperty("microvoxel$name") }
+	def value = { String name, String fallback = null -> (project.findProperty("microvoxel$name") ?: fallback).toString() }
+	// -PmicrovoxelName gives -Dmicrovoxel.key=true
+	def flag = { String name, String key -> if (has(name)) run.properties["microvoxel.$key".toString()] = 'true' }
+	// -PmicrovoxelName=value gives -Dmicrovoxel.key=value
+	def pass = { String name, String key, String fallback = null ->
+		if (has(name)) run.properties["microvoxel.$key".toString()] = value(name, fallback)
+	}
+	// Straight into a world, by default the one named, see -PmicrovoxelWorld, -PmicrovoxelWidth, -PmicrovoxelHeight
+	def enter = { String world, boolean sized = true ->
+		run.programArgs += ['--quickPlaySingleplayer', value('World', world)]
+		if (sized) run.programArgs += ['--width', value('Width', '1280'), '--height', value('Height', '720')]
+	}
+
+	pass 'BiomeDetails', 'biomeDetails'
+	pass 'Trees', 'trees'
+	pass 'Hybrids', 'hybrids'
+	pass 'FallenLogs', 'fallenLogs'
+	pass 'StoneSeas', 'stoneSeas.share'
+	pass 'Cliffs', 'cliffs'
+	pass 'Caves', 'caves'
+	pass 'SuperSmooth', 'superSmooth', 'true'
+
+	if (side == 'client') {
+		flag 'IceTest', 'ice.modelTest'
+		flag 'SnowTest', 'snow.modelTest'
+		flag 'ModelTest', 'model.test'
+		flag 'StartupTest', 'startup.test'
+		flag 'SettingsTest', 'settings.test'
+		flag 'SidecarClientTest', 'sidecar.clientTest'
+		flag 'SidecarPlantTest', 'sidecar.plantTest'
+		flag 'SidecarInteractionTest', 'sidecar.interactionTest'
+		pass 'WaterPassages', 'waterPassages'
+		pass 'FaceCulling', 'faceCulling'
+		pass 'DetailDistance', 'detailDistance'
+		if (has('WaterPassageTest')) {
+			flag 'WaterPassageTest', 'waterPassages.test'
+			flag 'WaterPassageViewsOnly', 'waterPassages.viewsOnly'
+			flag 'WaterPassageSteep', 'waterPassages.preferSteep'
+			pass 'WaterPassageCenter', 'waterPassages.center'
+			enter 'quarter-test'
+		}
+		flag 'RockfallCapture', 'rockfall.capture'
+		if (has('RockfallTest')) {
+			flag 'RockfallTest', 'rockfall.test'
+			enter 'rockfall-test'
+		}
+		flag 'CliffRockfalls', 'cliffs.rockfalls'
+		flag 'CliffSurfaceAudit', 'cliffs.surfaceAudit'
+		flag 'CliffRockfallBaseline', 'cliffs.rockfalls.baseline'
+		if (has('CliffNatural')) {
+			pass 'CliffNatural', 'cliffs.natural'
+			flag 'CliffNaturalFixed', 'cliffs.natural.fixed'
+			pass 'CliffNaturalTarget', 'cliffs.natural.target'
+			pass 'CliffNaturalCameras', 'cliffs.natural.cameras'
+			enter 'quarter-test'
+		}
+		if (has('CliffGallery')) {
+			flag 'CliffGallery', 'cliffs.gallery'
+			enter 'quarter-test'
+		}
+		if (has('PostureTest')) {
+			flag 'PostureTest', 'posture.test'
+			enter 'posture-test', false
+		}
+		// runClient -PmicrovoxelSectionArrival -PmicrovoxelClientTestName=<name> [-PmicrovoxelWorld=<save name>],
+		// see SectionArrivalProbe
+		if (has('SectionArrival')) {
+			flag 'SectionArrival', 'sectionArrival'
+			pass 'SectionArrivalPlace', 'sectionArrival.place'
+			enter 'quarter-test'
+		}
+		// runClient -PmicrovoxelShots="<x,z,height,yaw,pitch;...>" [-PmicrovoxelWorld=<save name>],
+		// see dev.microvoxel.client.debug.ScreenshotProbe
+		if (has('Shots')) {
+			pass 'Shots', 'shots'
+			enter 'microvoxel_test'
+		}
+		flag 'ShotsAbsolute', 'shots.absolute'
+		pass 'ShotCommands', 'shots.commands'
+		pass 'SettleTicks', 'shots.settleTicks'
+		if (has('Profile')) {
+			run.jvmArgs << "-XX:StartFlightRecording=filename=${value('Profile')},settings=profile,dumponexit=true".toString()
+		}
+		if (has('ClientTestName')) run.directory = "build/run-quarter-client-${value('ClientTestName')}".toString()
+	} else {
+		flag 'IceTest', 'ice.test'
+		flag 'SnowTest', 'snow.test'
+		flag 'StreamsTest', 'streams.test'
+		flag 'ImpactTest', 'impact.test'
+		flag 'SidecarTest', 'sidecar.test'
+		pass 'SqueezeTest', 'squeeze.test'
+		pass 'NetherTest', 'nether.test'
+		flag 'BiomeReverse', 'biome.reverse'
+		pass 'BiomeReference', 'biome.reference'
+		flag 'BiomeTest', 'biome.test'
+		flag 'BiomeNotchFixture', 'biome.notchFixture'
+		flag 'BiomePoolSearch', 'biome.poolSearch'
+		flag 'BiomeInletSearch', 'biome.inletSearch'
+		pass 'ProbePosition', 'probePosition'
+		pass 'ProbeOffset', 'probeOffset'
+		// runServer -PmicrovoxelProbe=<chunk radius>, see dev.microvoxel.debug.WorldgenProbe
+		pass 'Probe', 'probe'
+		flag 'Disable', 'disable'
+		pass 'StepWidth', 'stepWidth'
+		if (has('WorldgenBenchmark')) {
+			flag 'WorldgenBenchmark', 'worldgen.benchmark'
+			run.properties['microvoxel.waterPassages'] = 'false'
+			run.properties['microvoxel.worldgen.water'] = value('WaterPassages', 'true')
+			run.properties['microvoxel.worldgen.label'] = value('BenchmarkLabel', 'unspecified')
+			flag 'RecoveryRegression', 'worldgen.recovery'
+			pass 'BenchmarkRadius', 'worldgen.radius'
+			run.jvmArgs << '-XX:ActiveProcessorCount=4'
+		}
+		// tools/fingerprint.sh, see dev.microvoxel.debug.WorldgenFingerprint
+		if (has('Fingerprint')) {
+			flag 'Fingerprint', 'fingerprint'
+			pass 'FingerprintDump', 'fingerprint.dump'
+			// One worker thread, so that features reaching into neighbouring chunks are placed in the same order
+			run.jvmArgs << '-XX:ActiveProcessorCount=2'
+			run.directory = 'build/run-fingerprint'
+		}
+		if (has('TestName')) run.directory = "build/run-quarter-${value('TestName')}".toString()
+	}
+	if (has('Smoke')) {
+		run.properties['microvoxel.smoke'] = 'true'
+		pass 'SmokePhase', 'smoke.phase'
+		if (side == 'client') run.programArgs += ['--quickPlaySingleplayer', 'smoke']
+		run.directory = "build/run-smoke-${rootProject.minecraft_version}-${side}".toString()
+		run.jvmArgs += ['-Xmx3G', '-XX:ActiveProcessorCount=4']
+	}
+	return run
+}

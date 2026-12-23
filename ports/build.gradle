@@ -1,0 +1,83 @@
+// Only the Minecraft-facing roots are processed. core/ remains ordinary, version-independent Java.
+def roots = ['api', 'common', 'fabric', 'neoforge']
+def sources = roots.collect { rootProject.fileTree("${it}/src") }
+def destination = rootProject.layout.buildDirectory.dir("ports/${stonecutter.current.version}")
+
+// Official names changed without changing the identity of these types.
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+	replace('ResourceLocation', 'Identifier')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+	replace('net.minecraft.client.renderer.RenderType', 'net.minecraft.client.renderer.rendertype.RenderType')
+}
+stonecutter.replacements.regex(stonecutter.eval(stonecutter.current.version, '>=1.21.9')) {
+	replace('\\bPlayerRenderer\\b', 'AvatarRenderer')
+	reverse('\\bAvatarRenderer\\b', 'PlayerRenderer')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.9')) {
+	replace('PlayerRenderState', 'AvatarRenderState')
+}
+
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+ replace('.location()', '.identifier()')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+ replace('camera.getPosition()', 'camera.position()')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+ replace('getMainCamera().getPosition()', 'getMainCamera().position()')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {
+ replace('camera.getEntity()', 'camera.entity()')
+}
+
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.6')) {
+ replace('net.minecraft.network.PacketSendListener', 'io.netty.channel.ChannelFutureListener')
+}
+stonecutter.replacements.regex(stonecutter.eval(stonecutter.current.version, '>=1.21.6')) {
+ replace('\\bPacketSendListener\\b', 'ChannelFutureListener')
+ reverse('\\bChannelFutureListener\\b', 'PacketSendListener')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.6')) {
+ replace('net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap', 'net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.9')) {
+ replace('LevelHeightAccessor height, RegistryAccess registries, CompoundTag tag', 'LevelHeightAccessor height, net.minecraft.world.level.chunk.PalettedContainerFactory registries, CompoundTag tag')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.6')) {
+ replace('net/minecraft/network/PacketSendListener', 'io/netty/channel/ChannelFutureListener')
+}
+tasks.register('prepareSources') {
+	group = 'build'
+	description = "Prepares shared sources for Minecraft ${stonecutter.current.version}."
+	inputs.files(sources)
+ inputs.file rootProject.file('ports/build.gradle')
+	inputs.property 'minecraft', stonecutter.current.version
+	outputs.dir destination
+	doLast {
+		def output = destination.get().asFile
+		def expected = new HashSet<String>()
+		sources.each { tree ->
+			tree.files.sort().each { source ->
+				def path = rootProject.relativePath(source).replace('\\', '/')
+				expected.add(path)
+				def target = new File(output, path)
+				if (path.endsWith('.java')) {
+					stonecutter.process(source, target.absolutePath)
+				} else {
+					target.parentFile.mkdirs()
+					java.nio.file.Files.copy(source.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+				}
+			}
+		}
+		// Remove generated files that no longer exist in the canonical source roots.
+		fileTree(output).files.each { generated ->
+			if (!expected.contains(output.toPath().relativize(generated.toPath()).toString().replace('\\', '/'))) {
+				generated.delete()
+			}
+		}
+		if (fileTree(output).matching { include '**/*.java' }.empty) {
+			throw new GradleException("No Java sources generated for ${stonecutter.current.version}")
+		}
+	}
+}

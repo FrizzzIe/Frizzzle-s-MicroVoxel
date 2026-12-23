@@ -1,0 +1,7 @@
+{
+	"replace": false,
+	"values": [
+		"microvoxel:terrain_sand",
+		"microvoxel:terrain_red_sand"
+	]
+}

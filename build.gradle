@@ -1,0 +1,220 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version '1.17.21' apply false
+	id 'net.neoforged.moddev' version '2.0.148' apply false
+}
+
+apply from: file('gradle/minecraft-versions.gradle')
+
+subprojects {
+	if (!(name in ['core', 'api', 'common', 'fabric', 'neoforge'])) return
+	apply plugin: 'java'
+
+	version = rootProject.mod_version
+	group = rootProject.maven_group
+	if (name != 'core' && rootProject.minecraft_version != '1.21.1') {
+		layout.buildDirectory = file("build/versions/${rootProject.minecraft_version}")
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 21
+		it.options.encoding = "UTF-8"
+	}
+
+	java {
+		sourceCompatibility = JavaVersion.VERSION_21
+		targetCompatibility = JavaVersion.VERSION_21
+	}
+	if (name != 'core' && rootProject.minecraft_version != '1.21.1') {
+		sourceSets.configureEach {
+			java.setSrcDirs([rootProject.versionSource("${project.name}/src/${name}/java")])
+		}
+		tasks.withType(JavaCompile).configureEach {
+			dependsOn ":ports:${rootProject.minecraft_version}:prepareSources"
+		}
+	}
+}
+
+configure([project(':common'), project(':fabric'), project(':neoforge')]) {
+	// The development probes: the runs load them next to the mod, the jar is built from main alone.
+	sourceSets.create('probe') {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+	if (project.hasProperty('microvoxelSmoke')) {
+		sourceSets.probe.java.setSrcDirs([rootProject.versionSource('common/src/smoke/java')])
+	}
+
+	repositories {
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
+				}
+			}
+			filter {
+				includeGroup 'maven.modrinth'
+			}
+		}
+	}
+
+	configurations {
+		sodiumBundle { transitive = false }
+	}
+
+	def extractSodium = tasks.register('extractSodium', Sync) {
+		from({ zipTree(configurations.sodiumBundle.singleFile) }) {
+			include 'META-INF/jarjar/net.caffeinemc.sodium-neoforge-*-mod.jar'
+			eachFile { path = name }
+		}
+		includeEmptyDirs = false
+		into layout.buildDirectory.dir('sodium')
+	}
+
+	dependencies {
+		// Optional mixin signatures only; Sodium is neither required nor bundled into the artifact. Its NeoForge
+		// release, whose names are Mojang's, nests the mod itself in a jar of its own, which is what is compiled
+		// against; the Fabric one needs a newer Loom.
+		sodiumBundle "maven.modrinth:sodium:${rootProject.sodium_version}-neoforge"
+		compileOnly fileTree(layout.buildDirectory.dir('sodium')) { builtBy extractSodium }
+	}
+}
+
+def microvoxelNativeDir = hasProperty('microvoxelNativeDir') ? file(property('microvoxelNativeDir')) : null
+def microvoxelRequireBothNatives = (findProperty('microvoxelRequireBothNatives')?.toString() ?: 'false').toBoolean()
+def stagedReleaseJars = []
+
+// Each loader builds one self-contained jar, compiling core/, api/ and common/ again against its own Minecraft. Those
+// are projects of their own as well, which is what keeps Minecraft out of core/ and the loaders' APIs out of common/.
+configure([project(':fabric'), project(':neoforge')]) {
+	base {
+		archivesName = "${rootProject.archives_base_name}-${project.name}-${rootProject.minecraft_version}"
+	}
+
+	dependencies {
+		compileOnly project(':common')
+	}
+
+	tasks.named('compileJava', JavaCompile) {
+		source rootProject.file('core/src/main/java'), rootProject.versionSource('api/src/main/java'), rootProject.versionSource('common/src/main/java')
+	}
+
+	tasks.named('compileProbeJava', JavaCompile) {
+		if (!project.hasProperty('microvoxelSmoke')) source rootProject.versionSource('common/src/probe/java')
+	}
+
+	processResources {
+		doFirst {
+			project.delete(destinationDir)
+		}
+		from(rootProject.file('common/src/main/resources')) {
+			if (microvoxelNativeDir != null) {
+				exclude 'natives/**'
+			}
+		}
+		if (microvoxelNativeDir != null) {
+			from(microvoxelNativeDir) {
+				include 'windows-x86_64/microvoxel-worldgen.dll', 'linux-x86_64/libmicrovoxel-worldgen.so'
+				into 'natives'
+			}
+		}
+		from(rootProject.file('LICENSE')) {
+			into 'META-INF'
+		}
+
+		inputs.property "version", project.version
+		inputs.property "minecraft_version", rootProject.minecraft_version
+		inputs.property "loader_version", rootProject.loader_version
+		inputs.property "fabric_version", rootProject.fabric_version
+		inputs.property "neoforge_version", rootProject.neoforge_version
+		inputs.property "native_override", microvoxelNativeDir != null
+
+		// MaterialRuleListMixin is compiled only for targets before 1.21.2 (1.21.2+ already uses an array).
+		def hasMaterialRuleListMixin = rootProject.minecraft_version in ['1.21', '1.21.1']
+		inputs.property 'hasMaterialRuleListMixin', hasMaterialRuleListMixin
+		if (!hasMaterialRuleListMixin) {
+			filesMatching('microvoxel.mixins.json') {
+				filter { line -> line.contains('"MaterialRuleListMixin"') ? null : line }
+			}
+		}
+
+		if (rootProject.minecraft_version in ['1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11']) {
+			filesMatching(['microvoxel.accesswidener', 'META-INF/accesstransformer.cfg']) {
+				filter { line -> line.replace('net/minecraft/client/renderer/chunk/RenderChunk', 'net/minecraft/client/renderer/chunk/SectionCopy')
+					.replace('net.minecraft.client.renderer.chunk.RenderChunk', 'net.minecraft.client.renderer.chunk.SectionCopy') }
+			}
+		}
+		filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml"]) {
+			expand inputs.properties
+		}
+	}
+
+	afterEvaluate {
+		def outputJarTask = tasks.findByName('remapJar') ?: tasks.named('jar').get()
+		stagedReleaseJars.add(outputJarTask.archiveFile)
+		tasks.register('verifyReleaseJar') {
+			dependsOn(outputJarTask)
+			doLast {
+				def jarFile = outputJarTask.archiveFile.get().asFile
+				if (!jarFile.isFile()) {
+					throw new GradleException("Expected release JAR not found: ${jarFile}")
+				}
+				def entries = new HashSet<String>()
+				def metadataText = [:]
+				new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+					zip.entries().each { entry ->
+						entries.add(entry.name)
+						if (entry.name in ['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+							metadataText[entry.name] = zip.getInputStream(entry).getText('UTF-8')
+						}
+					}
+				}
+				def required = project.name == 'fabric'
+						? ['META-INF/LICENSE', 'fabric.mod.json', 'assets/microvoxel/icon.png', 'microvoxel.mixins.json']
+						: ['META-INF/LICENSE', 'META-INF/neoforge.mods.toml', 'microvoxel_icon.png', 'microvoxel.mixins.json']
+				def missing = required.findAll { !entries.contains(it) }
+				if (!missing.isEmpty()) {
+					throw new GradleException("${jarFile.name} missing required release entries: ${missing}")
+				}
+				metadataText.each { path, text ->
+					if (text.contains('${')) {
+						throw new GradleException("${jarFile.name} has unexpanded template tokens in ${path}")
+					}
+				}
+				def leakedProbes = entries.findAll {
+					it.startsWith('dev/microvoxel/debug/') || it.startsWith('dev/microvoxel/client/debug/')
+				}
+				if (!leakedProbes.isEmpty()) {
+					throw new GradleException("${jarFile.name} leaked development probe classes: ${leakedProbes}")
+				}
+				if (entries.contains('assets/microvoxel/blockstates/stone.json')) {
+					throw new GradleException("${jarFile.name} contains legacy non-carrier blockstate assets/microvoxel/blockstates/stone.json")
+				}
+				def hasWin = entries.contains('natives/windows-x86_64/microvoxel-worldgen.dll')
+				def hasLin = entries.contains('natives/linux-x86_64/libmicrovoxel-worldgen.so')
+				if (microvoxelRequireBothNatives && !(hasWin && hasLin)) {
+					throw new GradleException("${jarFile.name} must bundle both Windows and Linux native libs (win=${hasWin}, linux=${hasLin})")
+				}
+				logger.lifecycle("[verifyReleaseJar] PASSED ${jarFile.name} (entries=${entries.size()}, winNative=${hasWin}, linuxNative=${hasLin})")
+			}
+		}
+	}
+}
+
+tasks.register('stageRelease') {
+	dependsOn ':fabric:verifyReleaseJar', ':neoforge:verifyReleaseJar'
+	doLast {
+		def destination = layout.buildDirectory.dir("distribution/${rootProject.minecraft_version}").get().asFile
+		def jars = stagedReleaseJars.collect { it.get().asFile }.sort { it.name }
+		project.sync { spec ->
+			spec.from(jars)
+			spec.into(destination)
+		}
+		def checksums = jars.collect { jar ->
+			def digest = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex()
+			"${digest}  ${jar.name}"
+		}.join('\n') + '\n'
+		new File(destination, 'SHA256SUMS').text = checksums
+		logger.lifecycle("[stageRelease] Staged ${jars.size()} JARs into ${destination}")
+	}
+}

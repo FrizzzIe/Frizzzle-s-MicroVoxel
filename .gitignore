@@ -1,0 +1,19 @@
+.gradle/
+build/
+run/
+logs/
+out/
+.idea/
+*.iml
+.vscode/
+bin/
+__pycache__/
+*.pyc
+
+# Release jars, local docs, and local diagnostic scripts stay local and out of git history
+dist/
+docs/
+tools/*
+!tools/build-versions.py
+hs_err_pid*.log
+replay_pid*.log

@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "minecraft:block/brown_mushroom_block",
+		"down": "minecraft:block/mushroom_block_inside",
+		"up": "minecraft:block/brown_mushroom_block",
+		"north": "minecraft:block/brown_mushroom_block",
+		"south": "minecraft:block/brown_mushroom_block",
+		"east": "minecraft:block/brown_mushroom_block",
+		"west": "minecraft:block/brown_mushroom_block"
+	}
+}

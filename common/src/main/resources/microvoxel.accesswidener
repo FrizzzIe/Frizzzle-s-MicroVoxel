@@ -1,0 +1,23 @@
+accessWidener v2 named
+accessible class net/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler$ServerVerifiedState
+
+# Sampling terrain density between block positions (dev.microvoxel.worldgen.OctantFill)
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Marker
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$Marker <init> (Lnet/minecraft/world/level/levelgen/DensityFunctions$Marker$Type;Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$TwoArgumentSimpleFunction
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$TwoArgumentSimpleFunction$Type
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell noiseFiller Lnet/minecraft/world/level/levelgen/DensityFunction;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell values [D
+accessible field net/minecraft/world/level/levelgen/NoiseChunk cellStartBlockX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk cellStartBlockY I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk cellStartBlockZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellY I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk cellCountY I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellWidth ()I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellHeight ()I
+
+# Snapshot geometry alongside vanilla's immutable render palettes.
+accessible class net/minecraft/client/renderer/chunk/RenderChunk

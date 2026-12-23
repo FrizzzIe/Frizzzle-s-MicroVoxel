@@ -1,0 +1,51 @@
+plugins {
+	id 'java-library'
+}
+
+// What needs no Minecraft: quarter-cell geometry, the section codec, rock shapes and the terrain-shaping
+// algorithms. Only the libraries Minecraft ships with are on the classpath, at the versions it ships.
+
+base {
+	archivesName = "${rootProject.archives_base_name}-core"
+}
+
+repositories {
+	maven {
+		name = 'Minecraft libraries'
+		url = 'https://libraries.minecraft.net/'
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "it.unimi.dsi:fastutil:${rootProject.fastutil_version}"
+	compileOnly "org.joml:joml:${rootProject.joml_version}"
+	compileOnly "com.google.guava:guava:${rootProject.guava_version}"
+	compileOnly 'org.jetbrains:annotations:24.1.0'
+
+	testImplementation "it.unimi.dsi:fastutil:${rootProject.fastutil_version}"
+	testImplementation "org.joml:joml:${rootProject.joml_version}"
+	testImplementation "com.google.guava:guava:${rootProject.guava_version}"
+	testImplementation platform('org.junit:junit-bom:5.11.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	def overrideNative = System.getProperty('microvoxel.native.path')
+	if (overrideNative) {
+		systemProperty 'microvoxel.native.path', overrideNative
+	} else {
+		def os = System.getProperty('os.name', '').toLowerCase(java.util.Locale.ROOT)
+		def defaultNative = os.contains('win')
+				? file('../common/src/main/resources/natives/windows-x86_64/microvoxel-worldgen.dll')
+				: file('../common/src/main/resources/natives/linux-x86_64/libmicrovoxel-worldgen.so')
+		if (defaultNative.isFile()) {
+			systemProperty 'microvoxel.native.path', defaultNative.absolutePath
+		}
+	}
+	if (System.getProperty('microvoxel.native.require') != null) {
+		systemProperty 'microvoxel.native.require', System.getProperty('microvoxel.native.require')
+	}
+}

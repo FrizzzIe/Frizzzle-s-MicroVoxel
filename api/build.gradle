@@ -1,0 +1,19 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev'
+}
+
+// What other mods compile against, see dev.microvoxel.api.MicrovoxelApi. Only vanilla Minecraft is on its classpath;
+// the loaders compile it into the mod's jar, which is what answers it at run time.
+
+base {
+	archivesName = "${rootProject.archives_base_name}-api-${rootProject.minecraft_version}"
+}
+
+java {
+	withSourcesJar()
+}
+
+neoForge {
+	neoFormVersion = rootProject.neoform_version
+}

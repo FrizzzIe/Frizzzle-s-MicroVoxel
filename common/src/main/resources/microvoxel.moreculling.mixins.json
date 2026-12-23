@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.microvoxel.mixin.compat.moreculling",
+  "plugin": "dev.microvoxel.mixin.compat.CompatMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MoreCullingUtilsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

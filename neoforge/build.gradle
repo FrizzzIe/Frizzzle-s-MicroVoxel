@@ -1,0 +1,79 @@
+plugins {
+	id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/dev-runs.gradle')
+
+// Isolated baseline bytecode for A/B runs, independent of IDE/background compilation.
+if (project.hasProperty('microvoxelWorldgenBenchmark') && project.hasProperty('microvoxelBenchmarkClasses')) {
+	sourceSets.main.output.classesDirs.setFrom(files(project.property('microvoxelBenchmarkClasses')))
+}
+
+neoForge {
+	version = rootProject.neoforge_version
+	accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
+
+	mods {
+		microvoxel {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.probe
+		}
+	}
+
+	runs {
+		configureEach {
+			sourceSet = sourceSets.probe
+		}
+		client {
+			client()
+			def run = devRun('client')
+			systemProperties.putAll run.properties
+			jvmArguments.addAll run.jvmArgs
+			programArguments.addAll run.programArgs
+			if (run.directory) gameDirectory = project.file(run.directory)
+		}
+		server {
+			server()
+			def run = devRun('server')
+			systemProperties.putAll run.properties
+			jvmArguments.addAll run.jvmArgs
+			programArguments.addAll run.programArgs
+			if (run.directory) gameDirectory = project.file(run.directory)
+			programArgument "--nogui"
+			if (project.hasProperty('microvoxelTellusTest')) {
+				gameDirectory = project.file("build/run-tellus-${project.findProperty('microvoxelTestName') ?: 'compat'}")
+				systemProperty 'microvoxel.tellus.test', 'true'
+				systemProperty 'tellus.prefetch.enabled', 'false'
+				systemProperty 'tellus.chunkgen.nonBlockingTerrainInputs', 'true'
+				systemProperty 'tellus.prefetch.blockingWarmup', 'false'
+				systemProperty 'tellus.chunkdetail.legacyBlocking', 'false'
+				systemProperty 'tellus.chunkgen.fastFullChunk', (project.findProperty('microvoxelTellusFast') ?: 'true').toString()
+			}
+		}
+	}
+}
+
+processResources {
+	exclude 'microvoxel.accesswidener'
+}
+
+dependencies {
+	// NeoForge 21.0 ships MixinExtras 0.3, before WrapMethod was introduced.
+	if (rootProject.minecraft_version == '1.21') {
+		jarJar(implementation('io.github.llamalad7:mixinextras-neoforge')) {
+			version {
+				strictly "[${rootProject.mixinextras_version},)"
+				prefer rootProject.mixinextras_version
+			}
+		}
+	}
+	if (project.hasProperty('microvoxelBenchmarkModJar')) {
+		runtimeOnly files(project.property('microvoxelBenchmarkModJar'))
+	}
+	if (project.hasProperty('microvoxelBenchmarkDependencyJar')) {
+		runtimeOnly files(project.property('microvoxelBenchmarkDependencyJar'))
+	}
+	if (project.hasProperty('microvoxelTellusJar')) {
+		runtimeOnly files(project.property('microvoxelTellusJar'))
+	}
+}

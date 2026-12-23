@@ -1,0 +1,69 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap'
+}
+
+apply from: rootProject.file('gradle/dev-runs.gradle')
+
+loom {
+	accessWidenerPath = rootProject.versionResource("common/src/main/resources/microvoxel.accesswidener")
+
+	mods {
+		microvoxel {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.probe
+		}
+	}
+
+	runs {
+		configureEach {
+			sourceSet = 'probe'
+		}
+		client {
+			def run = devRun('client')
+			systemProperties.putAll(run.properties)
+			jvmArguments.addAll(run.jvmArgs)
+			programArguments.addAll(run.programArgs)
+			if (run.directory) runDirectory = layout.projectDirectory.dir(run.directory)
+		}
+		server {
+			def run = devRun('server')
+			systemProperties.putAll(run.properties)
+			jvmArguments.addAll(run.jvmArgs)
+			programArguments.addAll(run.programArgs)
+			if (run.directory) runDirectory = layout.projectDirectory.dir(run.directory)
+		}
+	}
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'TerraformersMC'
+				url = 'https://maven.terraformersmc.com/releases/'
+			}
+		}
+		filter {
+			includeGroup 'com.terraformersmc'
+		}
+	}
+}
+
+processResources {
+	exclude 'META-INF/accesstransformer.cfg'
+}
+
+dependencies {
+	// Only its API is compiled against: the settings screen is offered to Mod Menu if it is installed.
+	modCompileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+	if (project.hasProperty('microvoxelModMenu')) {
+		modLocalRuntime "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+	}
+	if (project.hasProperty('microvoxelSodium')) {
+		modRuntimeOnly "maven.modrinth:sodium:${rootProject.sodium_version}-fabric"
+	}
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+}

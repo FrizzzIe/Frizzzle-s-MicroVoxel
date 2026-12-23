@@ -1,0 +1,12 @@
+{
+	"replace": false,
+	"values": [
+		"microvoxel:terrain_terracotta",
+		"microvoxel:terrain_white_terracotta",
+		"microvoxel:terrain_orange_terracotta",
+		"microvoxel:terrain_yellow_terracotta",
+		"microvoxel:terrain_brown_terracotta",
+		"microvoxel:terrain_red_terracotta",
+		"microvoxel:terrain_light_gray_terracotta"
+	]
+}

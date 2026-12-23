@@ -1,0 +1,7 @@
+{
+  "sources": [
+    { "type": "single", "resource": "microvoxel:rock/stone" },
+    { "type": "single", "resource": "microvoxel:rock/andesite" },
+    { "type": "single", "resource": "microvoxel:rock/tuff" }
+  ]
+}

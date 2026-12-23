@@ -1,0 +1,42 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "AGPL-3.0-only"
+issueTrackerURL = "https://github.com/FrizzzIe/Frizzzle-s-MicroVoxel/issues"
+
+[[mods]]
+modId = "microvoxel"
+version = "${version}"
+displayName = "Frizzzle's MicroVoxel"
+displayURL = "https://github.com/FrizzzIe/Frizzzle-s-MicroVoxel"
+authors = "Frizzzle"
+logoFile = "microvoxel_icon.png"
+description = "Natural terrain shaped at quarter-block resolution: every block is split into 4×4×4 microvoxels."
+
+[[mixins]]
+config = "microvoxel.mixins.json"
+
+[[mixins]]
+config = "microvoxel.sodium.mixins.json"
+
+[[mixins]]
+config = "microvoxel.voxy.mixins.json"
+
+[[mixins]]
+config = "microvoxel.moreculling.mixins.json"
+
+[[mixins]]
+config = "microvoxel.tellus.mixins.json"
+
+[[dependencies.microvoxel]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.microvoxel]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"

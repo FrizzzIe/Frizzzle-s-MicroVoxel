@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.microvoxel.mixin.compat.voxy",
+  "plugin": "dev.microvoxel.mixin.compat.CompatMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "VoxyShaderLoaderMixin",
+    "VoxyViewportAccessor",
+    "VoxyRenderSystemMixin",
+    "VoxyBoundRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

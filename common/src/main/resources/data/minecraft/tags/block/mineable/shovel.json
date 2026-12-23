@@ -1,0 +1,20 @@
+{
+	"replace": false,
+	"values": [
+		"microvoxel:terrain_powder_snow",
+		"microvoxel:terrain_grass_block",
+		"microvoxel:terrain_dirt",
+		"microvoxel:terrain_coarse_dirt",
+		"microvoxel:terrain_podzol",
+		"microvoxel:terrain_mycelium",
+		"microvoxel:terrain_mud",
+		"microvoxel:terrain_clay",
+		"microvoxel:terrain_sand",
+		"microvoxel:terrain_red_sand",
+		"microvoxel:terrain_gravel",
+		"microvoxel:terrain_snow_block",
+		"microvoxel:terrain_rooted_dirt",
+		"microvoxel:terrain_soul_sand",
+		"microvoxel:terrain_soul_soil"
+	]
+}

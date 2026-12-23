@@ -1,0 +1,34 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		maven {
+			name = 'NeoForged'
+			url = 'https://maven.neoforged.net/releases'
+		}
+		maven { url = 'https://maven.kikugie.dev/releases' }
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+plugins {
+	id 'dev.kikugie.stonecutter' version '0.9.8'
+}
+
+rootProject.name = 'microvoxel'
+
+// core/ needs no Minecraft, and api/ and common/ only vanilla Minecraft; each loader compiles all three into its jar.
+include 'core', 'api', 'common', 'fabric', 'neoforge'
+
+// Stonecutter processes the existing source roots, keeping the API and both loaders in their own projects.
+include 'ports'
+stonecutter {
+	kotlinController = false
+	create('ports') {
+		def targets = new groovy.json.JsonSlurper().parse(file('gradle/minecraft-versions.json'))
+		targets.keySet().each { version(it).buildscript('build.gradle') }
+	}
+}

@@ -1,0 +1,50 @@
+{
+	"schemaVersion": 1,
+	"id": "microvoxel",
+	"provides": [
+		"octant"
+	],
+	"version": "${version}",
+	"name": "Frizzzle's MicroVoxel",
+	"authors": [
+		"Frizzzle"
+	],
+	"contact": {
+		"homepage": "https://github.com/FrizzzIe/Frizzzle-s-MicroVoxel",
+		"sources": "https://github.com/FrizzzIe/Frizzzle-s-MicroVoxel",
+		"issues": "https://github.com/FrizzzIe/Frizzzle-s-MicroVoxel/issues"
+	},
+	"description": "Natural terrain shaped at quarter-block resolution: every block is split into 4×4×4 microvoxels.",
+	"license": "AGPL-3.0-only",
+	"icon": "assets/microvoxel/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.microvoxel.fabric.MicrovoxelFabric"
+		],
+		"client": [
+			"dev.microvoxel.fabric.MicrovoxelFabricClient"
+		],
+		"modmenu": [
+			"dev.microvoxel.fabric.MicrovoxelModMenu"
+		]
+	},
+	"mixins": [
+		"microvoxel.mixins.json",
+		"microvoxel.fabric.mixins.json",
+		"microvoxel.sodium.mixins.json",
+		"microvoxel.voxy.mixins.json",
+		"microvoxel.moreculling.mixins.json",
+		"microvoxel.tellus.mixins.json"
+	],
+	"accessWidener": "microvoxel.accesswidener",
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "${minecraft_version}",
+		"java": ">=21",
+		"fabric-api": ">=${fabric_version}"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

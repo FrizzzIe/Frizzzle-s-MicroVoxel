@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "alpine:wind_slab",
+      "required": false
+    },
+    {
+      "id": "alpine:terrain_wind_slab",
+      "required": false
+    },
+    {
+      "id": "alpine:firn_ice",
+      "required": false
+    },
+    {
+      "id": "alpine:terrain_firn_ice",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "alpine:snow_crust",
+      "required": false
+    },
+    {
+      "id": "alpine:terrain_snow_crust",
+      "required": false
+    }
+  ]
+}

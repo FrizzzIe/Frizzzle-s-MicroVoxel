@@ -1,0 +1,177 @@
+name: Build Native & Release JARs
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      minecraft_versions:
+        description: "Space-separated Minecraft versions to package (or 'all')"
+        type: string
+        default: "all"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.resolve.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: resolve
+        run: |
+          REQ="${{ inputs.minecraft_versions || 'all' }}"
+          JSON=$(python3 - "$REQ" <<'PY'
+          import json, sys
+          all_versions = list(json.load(open('gradle/minecraft-versions.json')).keys())
+          req = sys.argv[1].strip()
+          if not req or req == 'all':
+              selected = all_versions
+          else:
+              selected = req.split()
+              unknown = [v for v in selected if v not in all_versions]
+              if unknown:
+                  raise SystemExit(f"Unknown Minecraft versions: {unknown}")
+          print(json.dumps(selected))
+          PY
+          )
+          echo "versions=$JSON" >> "$GITHUB_OUTPUT"
+          echo "Selected versions: $JSON"
+
+  native-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Windows x86_64 native library
+        shell: pwsh
+        run: |
+          python native/build-native.py --target windows --out-dir build/native-out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify native parity tests on Windows
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path build/native-out/windows-x86_64/microvoxel-worldgen.dll).Path
+          .\gradlew.bat :core:test --tests "*NativeWorldgenTest*" "-Dmicrovoxel.native.path=$dll" "-Dmicrovoxel.native.require=true" --console=plain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-windows-x86_64
+          path: build/native-out/windows-x86_64/microvoxel-worldgen.dll
+
+  native-linux:
+    runs-on: ubuntu-latest
+    container:
+      # manylinux_2_28 ensures compatibility with older Linux dedicated server glibc (>= 2.28),
+      # and ships g++ so libstdc++/libgcc are linked statically.
+      image: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install OpenJDK 21
+        run: |
+          dnf install -y java-21-openjdk-devel
+      - name: Build Linux x86_64 native library
+        run: |
+          export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac))))
+          PY=$(ls /opt/python/cp31*/bin/python3 2>/dev/null | tail -n 1)
+          PY=${PY:-python3}
+          "$PY" native/build-native.py --target linux --out-dir build/native-out
+          ldd build/native-out/linux-x86_64/libmicrovoxel-worldgen.so
+      - name: Verify native parity tests on Linux
+        run: |
+          export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac))))
+          chmod +x gradlew
+          ./gradlew :core:test --tests "*NativeWorldgenTest*" "-Dmicrovoxel.native.path=$PWD/build/native-out/linux-x86_64/libmicrovoxel-worldgen.so" -Dmicrovoxel.native.require=true --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-x86_64
+          path: build/native-out/linux-x86_64/libmicrovoxel-worldgen.so
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: chmod +x gradlew && ./gradlew :core:test :common:test --console=plain
+
+  package-version:
+    needs: [plan, native-windows, native-linux, unit-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ${{ fromJson(needs.plan.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-windows-x86_64
+          path: build/downloaded-natives/windows-x86_64
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-linux-x86_64
+          path: build/downloaded-natives/linux-x86_64
+      - name: Package & verify Minecraft ${{ matrix.minecraft }}
+        run: |
+          chmod +x gradlew
+          run_stage() {
+            ./gradlew stageRelease \
+              -Pminecraft_version="${{ matrix.minecraft }}" \
+              -PmicrovoxelNativeDir="$PWD/build/downloaded-natives" \
+              -PmicrovoxelRequireBothNatives=true \
+              --console=plain
+          }
+          run_stage || { echo "Retrying after transient failure..."; sleep 15; run_stage; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-jars-${{ matrix.minecraft }}
+          path: build/distribution/${{ matrix.minecraft }}/*.jar
+          if-no-files-found: error
+
+  bundle-release:
+    needs: [package-version]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-jars-*
+          path: build/release-bundle
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        run: |
+          cd build/release-bundle
+          sha256sum *.jar > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microvoxel-release-jars
+          path: build/release-bundle/
+          if-no-files-found: error
+      - name: Create draft GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: |
+            build/release-bundle/*.jar
+            build/release-bundle/SHA256SUMS

@@ -1,0 +1,40 @@
+import groovy.json.JsonSlurper
+
+// Select one target per invocation; every target has separate generated files and compiler outputs.
+// Keeping the existing project names also keeps API consumers and development runs working.
+ext.minecraftVersions = new JsonSlurper().parse(file('gradle/minecraft-versions.json'))
+def selected = providers.gradleProperty('minecraft_version').getOrElse('1.21.1')
+def target = minecraftVersions[selected]
+if (target == null) {
+	throw new GradleException("Unknown Minecraft target ${selected}; choose ${minecraftVersions.keySet().join(', ')}")
+}
+ext.minecraft_version = selected
+ext.loader_version = target.fabric_loader
+ext.fabric_version = target.fabric_api
+ext.neoforge_version = target.neoforge
+ext.neoform_version = target.neoform
+ext.modmenu_version = target.modmenu
+ext.versionSource = { String path ->
+	file(selected == '1.21.1' ? path : "build/ports/${selected}/${path}")
+}
+
+// Access transformers are consumed during loader configuration, before source preparation.
+ext.versionResource = { String path ->
+ def original = file(path)
+ if (!(selected in ['1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11'])) return original
+ def output = file("build/compat-resources/${selected}/${path}")
+ output.parentFile.mkdirs()
+ output.setText(original.getText('UTF-8').replace('net/minecraft/client/renderer/chunk/RenderChunk', 'net/minecraft/client/renderer/chunk/SectionCopy')
+   .replace('net.minecraft.client.renderer.chunk.RenderChunk', 'net.minecraft.client.renderer.chunk.SectionCopy'), 'UTF-8')
+ return output
+}
+
+tasks.register('minecraftTargets') {
+	group = 'help'
+	description = 'Lists the locked Minecraft versions available to the build.'
+	doLast {
+		minecraftVersions.each { version, dependencies ->
+			println "${version}: Fabric ${dependencies.fabric_api}, NeoForge ${dependencies.neoforge}"
+		}
+	}
+}

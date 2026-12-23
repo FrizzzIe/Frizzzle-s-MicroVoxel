@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "dev.microvoxel.mixin.compat.sodium",
+  "plugin": "dev.microvoxel.mixin.compat.CompatMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SodiumBakedChunkModelBuilderMixin",
+    "SodiumBlockOcclusionCacheMixin",
+    "SodiumBlockRenderCacheAccessor",
+    "SodiumBuiltSectionMeshPartsMixin",
+    "SodiumChunkBuildBuffersMixin",
+    "SodiumChunkBuilderMeshingTaskMixin",
+    "SodiumChunkRenderListMixin",
+    "SodiumDefaultChunkRendererMixin",
+    "SodiumSectionRenderDataStorageMixin",
+    "SodiumClonedChunkSectionMixin",
+    "SodiumChunkRenderContextMixin",
+    "SodiumLevelSliceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

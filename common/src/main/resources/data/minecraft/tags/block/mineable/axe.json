@@ -1,0 +1,18 @@
+{
+	"replace": false,
+	"values": [
+		"microvoxel:terrain_oak_wood",
+		"microvoxel:terrain_birch_wood",
+		"microvoxel:terrain_spruce_wood",
+		"microvoxel:terrain_jungle_wood",
+		"microvoxel:terrain_acacia_wood",
+		"microvoxel:terrain_dark_oak_wood",
+		"microvoxel:terrain_cherry_wood",
+		"microvoxel:terrain_mangrove_wood",
+		"microvoxel:terrain_crimson_hyphae",
+		"microvoxel:terrain_warped_hyphae",
+		"microvoxel:terrain_red_mushroom_block",
+		"microvoxel:terrain_brown_mushroom_block",
+		"microvoxel:terrain_mushroom_stem"
+	]
+}

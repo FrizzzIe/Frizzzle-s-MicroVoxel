@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.microvoxel.mixin.compat.tellus",
+  "plugin": "dev.microvoxel.mixin.compat.CompatMixins",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TellusChunkGeneratorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

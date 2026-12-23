@@ -1,0 +1,59 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev'
+}
+
+// What both loaders share, compiled here against vanilla Minecraft alone so that it can use neither loader's API.
+// The loaders compile these sources again into their own jars.
+
+base {
+	archivesName = "${rootProject.archives_base_name}-common"
+}
+
+neoForge {
+	neoFormVersion = rootProject.neoform_version
+	accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
+	addModdingDependenciesTo sourceSets.test
+}
+
+repositories {
+	maven {
+		name = 'Fabric'
+		url = 'https://maven.fabricmc.net/'
+	}
+	mavenCentral()
+}
+
+dependencies {
+	api project(':core')
+	api project(':api')
+	// The Mixin both loaders ship with
+	compileOnly("net.fabricmc:sponge-mixin:${rootProject.mixin_version}") { transitive = false }
+	compileOnly('org.ow2.asm:asm-tree:9.6') { transitive = false }
+	compileOnly "io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"
+
+	testImplementation platform('org.junit:junit-bom:5.11.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// See dev.microvoxel.ArchitectureTest
+	testImplementation('com.tngtech.archunit:archunit:1.3.0') {
+		// Minecraft's own slf4j, which it holds to
+		exclude group: 'org.slf4j'
+	}
+}
+
+test { useJUnitPlatform() }
+
+// gradlew :common:hotPathBenchmark, see dev.microvoxel.terrain.geometry.HotPathBenchmark
+tasks.register('hotPathBenchmark', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.microvoxel.terrain.geometry.HotPathBenchmark'
+}
+
+// gradlew :common:terrainPreview --args="render <seed> <x> <z>", see dev.microvoxel.worldgen.preview.TerrainPreview
+tasks.register('terrainPreview', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.microvoxel.worldgen.preview.TerrainPreview'
+	workingDir = rootProject.projectDir
+	maxHeapSize = '4g'
+}
