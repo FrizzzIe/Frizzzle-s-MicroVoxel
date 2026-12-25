@@ -15,6 +15,10 @@ public final class DevFlags {
 	public static final boolean DIRECT_MESHER = Boolean.parseBoolean(System.getProperty("microvoxel.directMesher", "true"));
 	/** {@code zeroRebuildLod=false} disables same-VBO half-LOD tier switching and falls back to DarkTerrain rebuilds. */
 	public static final boolean ZERO_REBUILD_LOD = Boolean.parseBoolean(System.getProperty("microvoxel.zeroRebuildLod", "true"));
+	/** {@code brickDda=true} enables the experimental OpenGL 4.3 Tight-AABB Brick DDA pass for 1/8 fine and high-face 1/4 blocks. */
+	public static final boolean BRICK_DDA = Boolean.parseBoolean(System.getProperty("microvoxel.brickDda", "false"));
+	/** {@code brickDdaMinFaces=8}: minimum exposed greedy faces required before a non-fine 1/4 block routes to Brick DDA. */
+	public static final int BRICK_DDA_MIN_FACES = positiveInt("microvoxel.brickDdaMinFaces", 8);
 	/**
 	 * {@code fallenLogs}: how many of the round trees of a new world have come down, zero to one. More of them than
 	 * there are is for looking at them.
@@ -56,6 +60,15 @@ public final class DevFlags {
 	private static double share(String name, double otherwise) {
 		try {
 			return Math.clamp(Double.parseDouble(System.getProperty(name, "")), 0, 1);
+		} catch (NumberFormatException none) {
+			return otherwise;
+		}
+	}
+
+	private static int positiveInt(String name, int otherwise) {
+		try {
+			int parsed = Integer.parseInt(System.getProperty(name, "").trim());
+			return parsed > 0 ? parsed : otherwise;
 		} catch (NumberFormatException none) {
 			return otherwise;
 		}

@@ -3,21 +3,25 @@ package dev.microvoxel.mixin.compat.sodium;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.microvoxel.client.compat.BrickBuildOutput;
 import dev.microvoxel.client.compat.DarkTerrainSlice;
 import dev.microvoxel.client.compat.ShadowSplitBuffers;
 import dev.microvoxel.client.compat.SodiumDirectMesher;
 import dev.microvoxel.client.compat.SodiumShadowSplit;
+import dev.microvoxel.client.model.BrickSectionData;
 import dev.microvoxel.client.model.CarrierVisGraph;
 import dev.microvoxel.client.model.SidecarModelAccess;
 import dev.microvoxel.config.DevFlags;
 import dev.microvoxel.terrain.block.TerrainCarrierBlock;
 import dev.microvoxel.terrain.block.TerrainFaceOcclusion;
+import net.caffeinemc.mods.sodium.client.render.chunk.LocalSectionIndex;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildBuffers;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildContext;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildOutput;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.BakedChunkModelBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderCache;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
@@ -61,7 +65,8 @@ public class SodiumChunkBuilderMeshingTaskMixin {
 		splitBuffers.microvoxel$build().begin(microvoxel$solid(buffers), microvoxel$cutout(buffers));
 		splitBuffers.microvoxel$directMesher().begin(cache.getWorldSlice(),
 				((SodiumBlockRenderCacheAccessor) (Object) cache).microvoxel$lightDataCache(),
-				buffers, origin.minBlockX(), origin.minBlockY(), origin.minBlockZ());
+				buffers, origin.minBlockX(), origin.minBlockY(), origin.minBlockZ(),
+				LocalSectionIndex.pack(origin.x(), origin.y(), origin.z()));
 	}
 
 	@WrapOperation(method = EXECUTE, at = @At(value = "INVOKE", target = RENDER_MODEL))
@@ -105,15 +110,22 @@ public class SodiumChunkBuilderMeshingTaskMixin {
 	@Inject(method = EXECUTE, at = @At(value = "INVOKE",
 			target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;release()V"))
 	private void microvoxel$finish(ChunkBuildContext context, CancellationToken cancellation, CallbackInfoReturnable<ChunkBuildOutput> cir,
-			@Local ChunkBuildBuffers buffers, @Local LevelSlice slice) {
+			@Local ChunkBuildBuffers buffers, @Local LevelSlice slice, @Local BuiltSectionInfo.Builder renderData) {
 		ShadowSplitBuffers splitBuffers = (ShadowSplitBuffers) buffers;
-		splitBuffers.microvoxel$directMesher().flush();
+		SodiumDirectMesher directMesher = splitBuffers.microvoxel$directMesher();
+		directMesher.flush();
+		if (directMesher.hasBrickData()) {
+			renderData.addRenderPass(DefaultTerrainRenderPasses.SOLID);
+		}
 		splitBuffers.microvoxel$build().finish(slice, microvoxel$solid(buffers));
 	}
 
 	@Inject(method = EXECUTE, at = @At("RETURN"))
 	private void microvoxel$commitDark(ChunkBuildContext context, CancellationToken cancellation, CallbackInfoReturnable<ChunkBuildOutput> cir) {
-		if (cir.getReturnValue() != null) {
+		ChunkBuildOutput output = cir.getReturnValue();
+		BrickSectionData brickData = ((ShadowSplitBuffers) context.buffers).microvoxel$directMesher().takeBrickData();
+		if (output != null) {
+			((BrickBuildOutput) output).microvoxel$setBrickData(brickData);
 			((DarkTerrainSlice) (Object) context.cache.getWorldSlice()).microvoxel$completeDark();
 		}
 	}

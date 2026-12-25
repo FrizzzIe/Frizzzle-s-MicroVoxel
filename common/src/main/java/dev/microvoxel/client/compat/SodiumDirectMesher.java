@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import dev.microvoxel.client.model.BrickGeometry;
+import dev.microvoxel.client.model.BrickSectionData;
 import dev.microvoxel.client.model.DarkTerrain;
 import dev.microvoxel.client.model.DirectQuad;
 import dev.microvoxel.client.model.SectionPlaneMerger;
@@ -122,6 +124,11 @@ public final class SodiumDirectMesher {
 	private final SectionPlaneMerger quarterMerger = new SectionPlaneMerger(4);
 	private @Nullable SectionPlaneMerger fineMerger;
 	private @Nullable SectionPlaneMerger halfMerger;
+	/** Per-section Tight-AABB Brick DDA builder (active only when -Dmicrovoxel.brickDda=true without Iris). */
+	private final BrickSectionData.Builder brickBuilder = new BrickSectionData.Builder();
+	private final int[] brickDirLights = new int[6];
+	private @Nullable BrickSectionData builtBricks;
+	private boolean brickDdaActive;
 
 	/** Section-level interned payload table for (models, mat, route, tintAbgr, surfaceTop, irisId) -> 1-based id. */
 	private SidecarModelSet[] entryModels = new SidecarModelSet[64];
@@ -182,7 +189,7 @@ public final class SodiumDirectMesher {
 
 	/** Called at the start of {@code ChunkBuilderMeshingTask.execute}. */
 	public void begin(LevelSlice slice, ArrayLightDataCache lightCache, ChunkBuildBuffers buffers,
-			int originX, int originY, int originZ) {
+			int originX, int originY, int originZ, int sectionIndex) {
 		this.slice = slice;
 		this.blockView = slice;
 		this.lightCache = lightCache;
@@ -206,6 +213,9 @@ public final class SodiumDirectMesher {
 		if (this.halfMerger != null) {
 			this.halfMerger.reset();
 		}
+		this.brickBuilder.reset(sectionIndex);
+		this.builtBricks = null;
+		this.brickDdaActive = BrickDdaSupport.active();
 		clearPayloads();
 		if (centerSnap != null && centerSnap.size() > 0) {
 			Minecraft mc = Minecraft.getInstance();
@@ -339,6 +349,14 @@ public final class SodiumDirectMesher {
 		byte emission = (byte) state.getLightEmission();
 		int wx = pos.getX(), wy = pos.getY(), wz = pos.getZ();
 
+		// Route eligible 1/8 fine blocks (fineLeaves, corals) and high-face 1/4 blocks to the Tight-AABB Brick DDA pass.
+		if (brickDdaActive && second == null && emission == 0 && primaryMat == DefaultMaterials.SOLID
+				&& !wholeDark && !halvedDark
+				&& modelOffset.getX() == bx && modelOffset.getY() == by && modelOffset.getZ() == bz
+				&& tryEmitBrick(models, mask, isFine, wx, wy, wz, bx, by, bz)) {
+			return true;
+		}
+
 		// Queue into section-level plane merger when cross-block merging is enabled and offset/emission are standard.
 		boolean canQueue = DevFlags.CROSS_BLOCK_MERGE && emission == 0
 				&& modelOffset.getX() == bx && modelOffset.getY() == by && modelOffset.getZ() == bz;
@@ -427,8 +445,108 @@ public final class SodiumDirectMesher {
 		return true;
 	}
 
+	/** Whether the current section accumulated at least one Brick DDA proxy block. */
+	public boolean hasBrickData() {
+		return !brickBuilder.isEmpty();
+	}
+
+	/** Returns and clears the frozen {@link BrickSectionData} produced by {@link #flush()}. */
+	public @Nullable BrickSectionData takeBrickData() {
+		BrickSectionData data = this.builtBricks;
+		this.builtBricks = null;
+		return data;
+	}
+
+	private boolean tryEmitBrick(SidecarModelSet models, long mask, boolean isFine,
+			int wx, int wy, int wz, int bx, int by, int bz) {
+		int matId = BrickMaterialPalette.getOrRegister(models);
+		if (matId < 0) {
+			return false;
+		}
+		int bounds;
+		int exposedHull;
+		int replacedFaces;
+		if (isFine) {
+			computeFineCovers(models.baseState(), bx, by, bz);
+			bounds = BrickGeometry.tightFineBounds(selfFine, 0);
+			if (bounds == 0) {
+				return true;
+			}
+			if (BrickGeometry.isSolidFineBox(selfFine, 0, bounds)) {
+				return false;
+			}
+			exposedHull = BrickGeometry.exposedFineHullFaces(bounds, fCovers);
+			if (exposedHull == 0) {
+				return true;
+			}
+			replacedFaces = BrickGeometry.countExposedFineFaces(selfFine, 0, fCovers);
+		} else {
+			computeQuarterCovers(models.baseState(), mask, bx, by, bz);
+			bounds = BrickGeometry.tightQuarterBounds(mask);
+			if (bounds == 0) {
+				return true;
+			}
+			if (BrickGeometry.isSolidQuarterBox(mask, bounds)) {
+				return false;
+			}
+			replacedFaces = BrickGeometry.countExposedQuarterFaces(mask, qCovers, DevFlags.BRICK_DDA_MIN_FACES + 1);
+			if (replacedFaces <= DevFlags.BRICK_DDA_MIN_FACES) {
+				return false;
+			}
+			exposedHull = BrickGeometry.exposedQuarterHullFaces(bounds, qCovers);
+			if (exposedHull == 0) {
+				return true;
+			}
+		}
+
+		// Pack per-direction outer light/AO and self interior light/AO for the brick header
+		for (int dir3d = 0; dir3d < 6; dir3d++) {
+			Direction d = Direction.from3DDataValue(dir3d);
+			int w = lightCache.get(wx + d.getStepX(), wy + d.getStepY(), wz + d.getStepZ());
+			int lm = effectiveLightmap(w);
+			float aoVal = smoothLighting && models.useAmbientOcclusion() ? LightDataAccess.unpackAO(w) : 1.0f;
+			brickDirLights[dir3d] = BrickSectionData.packLight16((lm >>> 4) & 0xF, (lm >>> 20) & 0xF, aoVal);
+		}
+		int selfWord = lightCache.get(wx, wy, wz);
+		int selfLm = effectiveLightmap(selfWord);
+		float selfAo = smoothLighting && models.useAmbientOcclusion() ? LightDataAccess.unpackAO(selfWord) : 1.0f;
+		int selfLight16 = BrickSectionData.packLight16((selfLm >>> 4) & 0xF, (selfLm >>> 20) & 0xF, selfAo);
+
+		// Compute biome tint if any face uses tintIndex == 0, and register sprites for Sodium animation ticks
+		DirectQuad[][] faces = models.directFaces();
+		int tintAbgr = -1;
+		boolean needsTint = false;
+		for (int dir3d = 0; dir3d < 6; dir3d++) {
+			DirectQuad dq = faces[dir3d][0];
+			if (dq.tintIndex == 0) {
+				needsTint = true;
+			}
+			if (dq.sprite != null && solidSprites.putIfAbsent(dq.sprite, Boolean.TRUE) == null) {
+				solidBuilder.addSprite(dq.sprite);
+			}
+		}
+		if (needsTint) {
+			scratchPos.set(wx, wy, wz);
+			int rgb = blockColors.getColor(models.baseState(), slice, scratchPos, 0);
+			tintAbgr = rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
+		}
+
+		int brickFlags = BrickSectionData.FLAG_USE_MIPS | BrickSectionData.FLAG_SHADE;
+		if (isFine) {
+			brickBuilder.addFineBrick(bx, by, bz, mask, selfFine, 0, bounds, exposedHull, matId, brickFlags, tintAbgr,
+					brickDirLights, selfLight16);
+		} else {
+			brickBuilder.addQuarterBrick(bx, by, bz, mask, bounds, exposedHull, matId, brickFlags, tintAbgr,
+					brickDirLights, selfLight16);
+		}
+		BrickDdaSupport.recordBrickEmitted(isFine, replacedFaces, Integer.bitCount(exposedHull));
+		this.lastBlockFaces = true;
+		return true;
+	}
+
 	/** Flushes all section-level merged quarter, fine, and half-LOD faces into Sodium's chunk buffers. */
 	public void flush() {
+		this.builtBricks = brickBuilder.build();
 		boolean hasQ = !quarterMerger.isEmpty();
 		boolean hasF = fineMerger != null && !fineMerger.isEmpty();
 		boolean hasH = halfMerger != null && !halfMerger.isEmpty();
