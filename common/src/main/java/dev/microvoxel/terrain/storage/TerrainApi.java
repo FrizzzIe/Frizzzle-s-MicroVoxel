@@ -31,4 +31,16 @@ public final class TerrainApi implements MicrovoxelTerrain {
 		if (block instanceof TerrainCarrierBlock carrier) return carrier.base();
 		return null;
 	}
+
+	@Override
+	public boolean isCarrier(BlockState state) {
+		return state.getBlock() instanceof TerrainCarrierBlock;
+	}
+
+	@Override
+	public boolean isSnowCovered(BlockState state) {
+		return state.getBlock() instanceof TerrainCarrierBlock
+				&& state.hasProperty(TerrainCarrierBlock.SNOW)
+				&& state.getValue(TerrainCarrierBlock.SNOW);
+	}
 }

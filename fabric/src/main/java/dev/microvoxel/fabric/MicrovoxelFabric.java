@@ -33,6 +33,7 @@ public class MicrovoxelFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		MicrovoxelConfig.load(FabricLoader.getInstance().getConfigDir());
+		MicrovoxelApi.provideCarrierRegistrar(OctantBlocks::registerExternalCarrier);
 		OctantBlocks.register();
 		MicrovoxelApi.provide(new TerrainApi());
 		MicrovoxelApi.provide(new dev.microvoxel.terrain.snow.DeepSnow());
@@ -66,7 +67,7 @@ public class MicrovoxelFabric implements ModInitializer {
 			if (!ServerPlayNetworking.canSend(player, TerrainChunkPayload.TYPE) || !ServerPlayNetworking.canSend(player, TerrainUpdatePayload.TYPE)) {
 				player.connection.disconnect(Component.translatableWithFallback(
 						"microvoxel.disconnect.protocol_required",
-						"This server requires Frizzzle's MicroVoxel (terrain_chunk_v1 and terrain_update_v1) on the client."));
+						"This server requires Frizzzle's MicroVoxel (terrain_chunk_v1 and terrain_update_v2) on the client."));
 				return false;
 			}
 			player.connection.send(new ClientboundCustomPayloadPacket(payload), listener);

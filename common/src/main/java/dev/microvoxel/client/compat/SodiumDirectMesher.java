@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import dev.microvoxel.api.MicrovoxelApi;
 import dev.microvoxel.client.model.BrickGeometry;
 import dev.microvoxel.client.model.BrickSectionData;
 import dev.microvoxel.client.model.DarkTerrain;
@@ -258,6 +259,9 @@ public final class SodiumDirectMesher {
 			return false;
 		}
 		SidecarModelSet models = access.microvoxel$models();
+		if (MicrovoxelApi.needsCustomModel(models.baseState(), pos)) {
+			return false;
+		}
 		if (!models.directEligible()) {
 			return false;
 		}
@@ -527,8 +531,7 @@ public final class SodiumDirectMesher {
 		}
 		if (needsTint) {
 			scratchPos.set(wx, wy, wz);
-			int rgb = blockColors.getColor(models.baseState(), slice, scratchPos, 0);
-			tintAbgr = rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
+			tintAbgr = rgbToAbgr(blockColors.getColor(models.baseState(), slice, scratchPos, 0));
 		}
 
 		int brickFlags = BrickSectionData.FLAG_USE_MIPS | BrickSectionData.FLAG_SHADE;
@@ -580,7 +583,7 @@ public final class SodiumDirectMesher {
 		}
 	}
 
-	private void queueQuarterPart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long part, long solid,
+	private void beginQueuePart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long solid,
 			int route, int wx, int wy, int wz, int bx, int by, int bz, int irisId) {
 		this.curMerger = merger;
 		this.curModels = models;
@@ -602,55 +605,23 @@ public final class SodiumDirectMesher {
 		this.curCachedPayload = 0;
 		this.curCachedSurfaceTop = -1;
 		this.curCachedTint = Integer.MIN_VALUE;
+	}
+
+	private void queueQuarterPart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long part, long solid,
+			int route, int wx, int wy, int wz, int bx, int by, int bz, int irisId) {
+		beginQueuePart(merger, models, mat, solid, route, wx, wy, wz, bx, by, bz, irisId);
 		QuarterGeometry.forEachFace(part, solid, qCovers, quarterQueueConsumer);
 	}
 
 	private void queueFinePart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long part,
 			int route, int wx, int wy, int wz, int bx, int by, int bz, int irisId) {
-		this.curMerger = merger;
-		this.curModels = models;
-		this.curDirectFaces = models.directFaces();
-		this.curCrossFlags = models.directCrossMerge();
-		this.curMat = mat;
-		this.curBaseState = models.baseState();
-		this.curSurfaceTex = models.surfaceTexture();
-		this.curRoute = route;
-		this.curIrisId = irisId;
-		this.curBx = bx;
-		this.curBy = by;
-		this.curBz = bz;
-		this.curWx = wx;
-		this.curWy = wy;
-		this.curWz = wz;
-		this.curTint0 = Integer.MIN_VALUE;
-		this.curCachedPayload = 0;
-		this.curCachedSurfaceTop = -1;
-		this.curCachedTint = Integer.MIN_VALUE;
+		beginQueuePart(merger, models, mat, 0L, route, wx, wy, wz, bx, by, bz, irisId);
 		FineMask.forEachFace(selfFine, 0, part, fCovers, fineQueueConsumer);
 	}
 
 	private void queueHalfPart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long part, long solid,
 			int route, int wx, int wy, int wz, int bx, int by, int bz, int irisId) {
-		this.curMerger = merger;
-		this.curModels = models;
-		this.curDirectFaces = models.directFaces();
-		this.curCrossFlags = models.directCrossMerge();
-		this.curMat = mat;
-		this.curBaseState = models.baseState();
-		this.curSurfaceTex = models.surfaceTexture();
-		this.curSolidMask = solid;
-		this.curRoute = route;
-		this.curIrisId = irisId;
-		this.curBx = bx;
-		this.curBy = by;
-		this.curBz = bz;
-		this.curWx = wx;
-		this.curWy = wy;
-		this.curWz = wz;
-		this.curTint0 = Integer.MIN_VALUE;
-		this.curCachedPayload = 0;
-		this.curCachedSurfaceTop = -1;
-		this.curCachedTint = Integer.MIN_VALUE;
+		beginQueuePart(merger, models, mat, solid, route, wx, wy, wz, bx, by, bz, irisId);
 		QuarterGeometry.forEachFace(part, solid, qCovers, halfQueueConsumer);
 	}
 
@@ -700,8 +671,7 @@ public final class SodiumDirectMesher {
 			if (quads[qi].tintIndex == 0) {
 				if (curTint0 == Integer.MIN_VALUE) {
 					scratchPos.set(curWx, curWy, curWz);
-					int rgb = blockColors.getColor(curBaseState, slice, scratchPos, 0);
-					curTint0 = rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
+					curTint0 = rgbToAbgr(blockColors.getColor(curBaseState, slice, scratchPos, 0));
 				}
 				tint = curTint0;
 				break;
@@ -981,26 +951,7 @@ public final class SodiumDirectMesher {
 			}
 
 			float secPlanePos = blkAxis + qPlaneLocal;
-			float fOrigin = dq.firstOrigin + fShift;
-			float sOrigin = dq.secondOrigin + sShift;
-			for (int vi = 0; vi < 4; vi++) {
-				float fpUv = Math.clamp(dq.vertexFirst(vi) + fShift, uvFLow, uvFHigh);
-				float spUv = Math.clamp(dq.vertexSecond(vi) + sShift, uvSLow, uvSHigh);
-				float alongF = (fpUv - fOrigin) * dq.invFirstEdge;
-				float alongS = (spUv - sOrigin) * dq.invSecondEdge;
-				vuArr[vi] = dq.uOrigin + alongF * dq.duFirst + alongS * dq.duSecond;
-				vvArr[vi] = dq.vOrigin + alongF * dq.dvFirst + alongS * dq.dvSecond;
-
-				float pf = fpUv + offF;
-				float ps = spUv + offS;
-				float px = 0.0f, py = 0.0f, pz = 0.0f;
-				if (axis == 0) px = secPlanePos; else if (axis == 1) py = secPlanePos; else pz = secPlanePos;
-				if (fAxis == 0) px = pf; else if (fAxis == 1) py = pf; else pz = pf;
-				if (sAxis == 0) px = ps; else if (sAxis == 1) py = ps; else pz = ps;
-				vxArr[vi] = px;
-				vyArr[vi] = py;
-				vzArr[vi] = pz;
-			}
+			projectQuadVertices(dq, axis, secPlanePos, fAxis, sAxis, fShift, sShift, uvFLow, uvFHigh, uvSLow, uvSHigh, offF, offS);
 
 			// Skip sliced overlay quads that land strictly inside an interior transparent hole of the sprite
 			if (dq.hasInteriorHoles && !dq.intersectsAlphaGrid(vuArr, vvArr)) {
@@ -1018,8 +969,7 @@ public final class SodiumDirectMesher {
 				int bwy = originY + (axis == 1 ? blkAxis : (axis == 0 ? buMin : bvMin));
 				int bwz = originZ + (axis == 2 ? blkAxis : bvMin);
 				scratchPos.set(bwx, bwy, bwz);
-				int rgb = blockColors.getColor(models.baseState(), slice, scratchPos, dq.tintIndex);
-				abgr = rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
+				abgr = rgbToAbgr(blockColors.getColor(models.baseState(), slice, scratchPos, dq.tintIndex));
 			}
 
 			if (dq.sprite != null && spriteSet.putIfAbsent(dq.sprite, Boolean.TRUE) == null) {
@@ -1058,24 +1008,7 @@ public final class SodiumDirectMesher {
 				}
 			}
 
-			boolean flip = (vAo[0] + vAo[2]) < (vAo[1] + vAo[3]);
-			int start = flip ? 1 : 0;
-			for (int ci = 0; ci < 4; ci++) {
-				int vi = (start + ci) & 3;
-				ChunkVertexEncoder.Vertex vert = quad[ci];
-				vert.x = vxArr[vi];
-				vert.y = vyArr[vi];
-				vert.z = vzArr[vi];
-				vert.color = abgr;
-				vert.ao = vAo[vi];
-				vert.u = vuArr[vi];
-				vert.v = vvArr[vi];
-				vert.light = vLight[vi];
-				if (shadersActive) {
-					IrisShadows.tagTerrain(vert, (byte) 0, (byte) 0, irisId, vBxArr[vi], vByArr[vi], vBzArr[vi]);
-				}
-			}
-			target.push(quad, mat);
+			pushQuad(target, mat, abgr, 0.0f, 0.0f, 0.0f, (byte) 0, irisId, true, 0, 0, 0);
 		}
 	}
 
@@ -1525,23 +1458,7 @@ public final class SodiumDirectMesher {
 			}
 
 			// Compute 4 vertex positions (block-local) and exact clipped UVs
-			float fOrigin = dq.firstOrigin + fShift;
-			float sOrigin = dq.secondOrigin + sShift;
-			for (int vi = 0; vi < 4; vi++) {
-				float fp = Math.clamp(dq.vertexFirst(vi) + fShift, fLow, fHigh);
-				float sp = Math.clamp(dq.vertexSecond(vi) + sShift, sLow, sHigh);
-				float alongF = (fp - fOrigin) * dq.invFirstEdge;
-				float alongS = (sp - sOrigin) * dq.invSecondEdge;
-				vuArr[vi] = dq.uOrigin + alongF * dq.duFirst + alongS * dq.duSecond;
-				vvArr[vi] = dq.vOrigin + alongF * dq.dvFirst + alongS * dq.dvSecond;
-				float px = 0, py = 0, pz = 0;
-				if (axis == 0) px = qPlane; else if (axis == 1) py = qPlane; else pz = qPlane;
-				if (fAxis == 0) px = fp; else if (fAxis == 1) py = fp; else pz = fp;
-				if (sAxis == 0) px = sp; else if (sAxis == 1) py = sp; else pz = sp;
-				vxArr[vi] = px;
-				vyArr[vi] = py;
-				vzArr[vi] = pz;
-			}
+			projectQuadVertices(dq, axis, qPlane, fAxis, sAxis, fShift, sShift, fLow, fHigh, sLow, sHigh, 0.0f, 0.0f);
 
 			if (dq.hasInteriorHoles && !dq.intersectsAlphaGrid(vuArr, vvArr)) {
 				continue;
@@ -1564,26 +1481,65 @@ public final class SodiumDirectMesher {
 				computeFlatVertexLighting(direction, insetDepth, shadeMul, minBlockLight, wx, wy, wz);
 			}
 
-			boolean flip = (vAo[0] + vAo[2]) < (vAo[1] + vAo[3]);
-			int start = flip ? 1 : 0;
-			for (int ci = 0; ci < 4; ci++) {
-				int vi = (start + ci) & 3;
-				ChunkVertexEncoder.Vertex vert = quad[ci];
-				vert.x = vxArr[vi] + offX;
-				vert.y = vyArr[vi] + offY;
-				vert.z = vzArr[vi] + offZ;
-				vert.color = abgr;
-				vert.ao = vAo[vi];
-				vert.u = vuArr[vi];
-				vert.v = vvArr[vi];
-				vert.light = vLight[vi];
-				if (shadersActive) {
+			pushQuad(target, mat, abgr, offX, offY, offZ, emission, irisId, false, bx, by, bz);
+			this.lastBlockFaces = true;
+		}
+	}
+
+	private void projectQuadVertices(DirectQuad dq, int axis, float planePos, int fAxis, int sAxis,
+			float fShift, float sShift, float uvFLow, float uvFHigh, float uvSLow, float uvSHigh,
+			float offF, float offS) {
+		float fOrigin = dq.firstOrigin + fShift;
+		float sOrigin = dq.secondOrigin + sShift;
+		for (int vi = 0; vi < 4; vi++) {
+			float fpUv = Math.clamp(dq.vertexFirst(vi) + fShift, uvFLow, uvFHigh);
+			float spUv = Math.clamp(dq.vertexSecond(vi) + sShift, uvSLow, uvSHigh);
+			float alongF = (fpUv - fOrigin) * dq.invFirstEdge;
+			float alongS = (spUv - sOrigin) * dq.invSecondEdge;
+			vuArr[vi] = dq.uOrigin + alongF * dq.duFirst + alongS * dq.duSecond;
+			vvArr[vi] = dq.vOrigin + alongF * dq.dvFirst + alongS * dq.dvSecond;
+
+			float pf = fpUv + offF;
+			float ps = spUv + offS;
+			float px = 0.0f, py = 0.0f, pz = 0.0f;
+			if (axis == 0) px = planePos; else if (axis == 1) py = planePos; else pz = planePos;
+			if (fAxis == 0) px = pf; else if (fAxis == 1) py = pf; else pz = pf;
+			if (sAxis == 0) px = ps; else if (sAxis == 1) py = ps; else pz = ps;
+			vxArr[vi] = px;
+			vyArr[vi] = py;
+			vzArr[vi] = pz;
+		}
+	}
+
+	private void pushQuad(ChunkMeshBufferBuilder target, Material mat, int abgr,
+			float offX, float offY, float offZ, byte emission, int irisId,
+			boolean perVertexBlock, int bx, int by, int bz) {
+		boolean flip = (vAo[0] + vAo[2]) < (vAo[1] + vAo[3]);
+		int start = flip ? 1 : 0;
+		for (int ci = 0; ci < 4; ci++) {
+			int vi = (start + ci) & 3;
+			ChunkVertexEncoder.Vertex vert = quad[ci];
+			vert.x = vxArr[vi] + offX;
+			vert.y = vyArr[vi] + offY;
+			vert.z = vzArr[vi] + offZ;
+			vert.color = abgr;
+			vert.ao = vAo[vi];
+			vert.u = vuArr[vi];
+			vert.v = vvArr[vi];
+			vert.light = vLight[vi];
+			if (shadersActive) {
+				if (perVertexBlock) {
+					IrisShadows.tagTerrain(vert, emission, (byte) 0, irisId, vBxArr[vi], vByArr[vi], vBzArr[vi]);
+				} else {
 					IrisShadows.tagTerrain(vert, emission, (byte) 0, irisId, bx, by, bz);
 				}
 			}
-			target.push(quad, mat);
-			this.lastBlockFaces = true;
 		}
+		target.push(quad, mat);
+	}
+
+	private static int rgbToAbgr(int rgb) {
+		return rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
 	}
 
 	private int resolveTintAbgr(BlockState baseState, int tintIndex, int[] tintCache, int wx, int wy, int wz) {
@@ -1591,8 +1547,7 @@ public final class SodiumDirectMesher {
 			return tintCache[0];
 		}
 		scratchPos.set(wx, wy, wz);
-		int rgb = blockColors.getColor(baseState, slice, scratchPos, tintIndex);
-		int abgr = rgb == -1 ? -1 : (0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >>> 16) & 0xFF));
+		int abgr = rgbToAbgr(blockColors.getColor(baseState, slice, scratchPos, tintIndex));
 		if (tintIndex == 0) {
 			tintCache[0] = abgr;
 		}

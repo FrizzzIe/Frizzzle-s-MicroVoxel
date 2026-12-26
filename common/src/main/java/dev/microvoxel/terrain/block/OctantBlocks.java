@@ -3,14 +3,16 @@ package dev.microvoxel.terrain.block;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.jetbrains.annotations.Nullable;
 
 import dev.microvoxel.Microvoxel;
+import dev.microvoxel.api.MicrovoxelApi;
 import dev.microvoxel.mixin.FireBlockAccessor;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -74,9 +76,30 @@ public final class OctantBlocks {
 			Blocks.CHERRY_LEAVES, Blocks.MANGROVE_LEAVES, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
 
 	private static final Set<Block> TERRAIN = Set.copyOf(BASES);
-	private static final Map<Block, TerrainCarrierBlock> CARRIERS = new IdentityHashMap<>(), LEAF_CARRIERS = new IdentityHashMap<>();
+	private static final Map<Block, TerrainCarrierBlock> CARRIERS = new ConcurrentHashMap<>(), LEAF_CARRIERS = new ConcurrentHashMap<>();
+
+	static {
+		MicrovoxelApi.provideCarrierRegistrar(OctantBlocks::registerExternalCarrier);
+	}
 
 	private OctantBlocks() {
+	}
+
+	/**
+	 * Registers (or returns an existing) Microvoxel terrain carrier for an external mod's base block.
+	 * Thread-safe and idempotent per {@code base}.
+	 */
+	public static synchronized Block registerExternalCarrier(ResourceLocation id, Block base, @Nullable Block drop) {
+		Objects.requireNonNull(id, "id");
+		Objects.requireNonNull(base, "base");
+		TerrainCarrierBlock existing = CARRIERS.get(base);
+		if (existing != null) {
+			return existing;
+		}
+		TerrainCarrierBlock carrier = drop == null ? new TerrainCarrierBlock(base) : new TerrainCarrierBlock(base, drop);
+		Registry.register(BuiltInRegistries.BLOCK, id, carrier);
+		CARRIERS.put(base, carrier);
+		return carrier;
 	}
 
 	public static void register() {

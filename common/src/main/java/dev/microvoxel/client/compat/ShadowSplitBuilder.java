@@ -37,6 +37,15 @@ public interface ShadowSplitBuilder {
 	/** The buffer of the aggressive far-shadow coarse shape (MAX_SPAN = 16), of all facings; none if it has none. */
 	@Nullable ChunkMeshBufferBuilder microvoxel$farProxy();
 
+	/** Lazily allocates and starts the coarse shadow proxy buffer for the current section, if proxies are enabled. */
+	@Nullable ChunkMeshBufferBuilder microvoxel$ensureProxy();
+
+	/** Lazily allocates and starts the leaf shadow proxy buffer for the current section, if proxies are enabled. */
+	@Nullable ChunkMeshBufferBuilder microvoxel$ensureLeafProxy();
+
+	/** Lazily allocates and starts the far-shadow proxy buffer for the current section, if proxies are enabled. */
+	@Nullable ChunkMeshBufferBuilder microvoxel$ensureFarProxy();
+
 	/** The vertices so far in the buffers of {@code route} ({@link #DETAIL} or {@link #LEAVES}), of all facings. */
 	int microvoxel$routeCount(int route);
 

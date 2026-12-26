@@ -261,13 +261,16 @@ TextureAtlasSprite sprite = minecraft.getModelManager().getBlockModelShaper().ge
 				ids[kind] = blockIds == null ? -1 : blockIds.getOrDefault(state, -1);
 			}
 			ShadowSplitBuilder split = (ShadowSplitBuilder) solid;
-			mesh(level, proxy, ShadowProxy.MAX_SPAN, us, vs, ids, split.microvoxel$proxy());
-			mesh(level, leafProxy, ShadowProxy.MAX_SPAN, us, vs, ids, split.microvoxel$leafProxy());
-			// Only emit a separate far-shadow proxy (span 16) when the mid proxy is substantial enough to benefit.
-			ChunkMeshBufferBuilder halfBuf = split.microvoxel$proxy();
-			ChunkMeshBufferBuilder farBuf = split.microvoxel$farProxy();
-			if (halfBuf != null && farBuf != null && halfBuf.count() >= 128) {
-				mesh(level, proxy, FAR_SPAN, us, vs, ids, farBuf);
+			if (!proxy.isEmpty()) {
+				ChunkMeshBufferBuilder halfBuf = split.microvoxel$ensureProxy();
+				mesh(level, proxy, ShadowProxy.MAX_SPAN, us, vs, ids, halfBuf);
+				// Only emit a separate far-shadow proxy (span 16) when the mid proxy is substantial enough to benefit.
+				if (halfBuf != null && halfBuf.count() >= 128) {
+					mesh(level, proxy, FAR_SPAN, us, vs, ids, split.microvoxel$ensureFarProxy());
+				}
+			}
+			if (!leafProxy.isEmpty()) {
+				mesh(level, leafProxy, ShadowProxy.MAX_SPAN, us, vs, ids, split.microvoxel$ensureLeafProxy());
 			}
 		}
 

@@ -44,6 +44,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public class MicrovoxelNeoForge {
 	public MicrovoxelNeoForge(IEventBus modBus) {
 		MicrovoxelConfig.load(FMLPaths.CONFIGDIR.get());
+		MicrovoxelApi.provideCarrierRegistrar(OctantBlocks::registerExternalCarrier);
 		MicrovoxelApi.provide(new TerrainApi());
 		MicrovoxelApi.provide(new dev.microvoxel.terrain.snow.DeepSnow());
 		//? if <1.21.11 {
@@ -74,27 +75,28 @@ TerrainImpacts.registerRules();
 	}
 
 	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+		var registrar = event.registrar(TerrainNetworking.PROTOCOL_VERSION);
 //? if >=1.21.8 {
-/*event.registrar("1").playToClient(dev.microvoxel.net.PostureStatePayload.TYPE, dev.microvoxel.net.PostureStatePayload.CODEC, (payload, context) -> {
+/*registrar.playToClient(dev.microvoxel.net.PostureStatePayload.TYPE, dev.microvoxel.net.PostureStatePayload.CODEC, (payload, context) -> {
  if (context.player().level().getEntity(payload.entityId()) instanceof net.minecraft.world.entity.player.Player player) payload.apply(player);
 });
 *///?}
-		event.registrar("1").playToClient(RockfallPayload.TYPE, RockfallPayload.CODEC, (payload, context) -> RockfallRenderer.receive(payload));
-		event.registrar("1").playToServer(PostureInputPayload.TYPE, PostureInputPayload.CODEC, (payload, context) -> {
+		registrar.playToClient(RockfallPayload.TYPE, RockfallPayload.CODEC, (payload, context) -> RockfallRenderer.receive(payload));
+		registrar.playToServer(PostureInputPayload.TYPE, PostureInputPayload.CODEC, (payload, context) -> {
 			if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
 				payload.apply(PlayerPosture.of(player));
 			}
 		});
-		event.registrar("1").playToClient(TerrainUpdatePayload.TYPE, TerrainUpdatePayload.CODEC, (payload, context) -> {
+		registrar.playToClient(TerrainUpdatePayload.TYPE, TerrainUpdatePayload.CODEC, (payload, context) -> {
 			if (context.player().level() instanceof ClientLevel level) TerrainClientUpdates.receive(level, payload);
 		});
-		event.registrar("1").playToClient(RockDissolvePayload.TYPE, RockDissolvePayload.CODEC, (payload, context) -> {
+		registrar.playToClient(RockDissolvePayload.TYPE, RockDissolvePayload.CODEC, (payload, context) -> {
 			if (context.player().level() instanceof ClientLevel level) RockBodyUpdates.receive(level, payload);
 		});
-		event.registrar("1").playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> {
+		registrar.playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> {
 			if (context.player().level() instanceof ClientLevel level) ImpactDebris.receive(level, payload.broken());
 		});
-		event.registrar("1").playToClient(TerrainChunkPayload.TYPE, TerrainChunkPayload.CODEC, (payload, context) -> {
+		registrar.playToClient(TerrainChunkPayload.TYPE, TerrainChunkPayload.CODEC, (payload, context) -> {
 			if (context.player().level() instanceof ClientLevel level) {
 				((TerrainInbox) level.getChunkSource()).microvoxel$stage(payload);
 			}

@@ -3,6 +3,7 @@ package dev.microvoxel.api;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,4 +38,14 @@ public interface MicrovoxelTerrain {
 	 */
 	@Nullable
 	Block material(BlockGetter level, BlockPos pos);
+
+	/** Whether {@code state} is a Microvoxel terrain carrier block. */
+	default boolean isCarrier(BlockState state) {
+		return false;
+	}
+
+	/** Whether {@code state} is a snow-covered Microvoxel terrain carrier block. */
+	default boolean isSnowCovered(BlockState state) {
+		return false;
+	}
 }

@@ -21,36 +21,70 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class SodiumBakedChunkModelBuilderMixin implements ShadowSplitBuilder {
 	/** Quarter terrain is as often in a section as not; most of its vertices are of what has a split. */
 	@Unique private static final int DETAIL_CAPACITY = 16384, LEAF_CAPACITY = 4096, HALF_LOD_CAPACITY = 4096, PROXY_CAPACITY = 4096;
+	@Unique private @Nullable ChunkVertexType microvoxel$vertexType;
+	@Unique private boolean microvoxel$splitEnabled;
+	@Unique private boolean microvoxel$proxyEnabled;
+	@Unique private int microvoxel$sectionIndex;
 	@Unique private ChunkMeshBufferBuilder @Nullable [] microvoxel$detail, microvoxel$leafDetail, microvoxel$halfLod;
 	@Unique private @Nullable ChunkMeshBufferBuilder microvoxel$proxy, microvoxel$leafProxy, microvoxel$farProxy;
 	@Unique private int microvoxel$route;
 
 	@Unique
-	private static ChunkMeshBufferBuilder[] microvoxel$buffers(ChunkVertexType type, int capacity) {
-		ChunkMeshBufferBuilder[] buffers = new ChunkMeshBufferBuilder[ModelQuadFacing.COUNT];
-		for (int facing = 0; facing < ModelQuadFacing.COUNT; facing++) {
-			buffers[facing] = new ChunkMeshBufferBuilder(type, capacity);
+	private ChunkMeshBufferBuilder microvoxel$createAndStart(int capacity) {
+		ChunkMeshBufferBuilder buffer = new ChunkMeshBufferBuilder(microvoxel$vertexType, capacity);
+		buffer.start(microvoxel$sectionIndex);
+		return buffer;
+	}
+
+	@Unique
+	private ChunkMeshBufferBuilder microvoxel$ensureDetail(int facing) {
+		if (microvoxel$detail == null) {
+			microvoxel$detail = new ChunkMeshBufferBuilder[ModelQuadFacing.COUNT];
 		}
-		return buffers;
+		ChunkMeshBufferBuilder buffer = microvoxel$detail[facing];
+		if (buffer == null) {
+			buffer = microvoxel$createAndStart(DETAIL_CAPACITY);
+			microvoxel$detail[facing] = buffer;
+		}
+		return buffer;
+	}
+
+	@Unique
+	private ChunkMeshBufferBuilder microvoxel$ensureLeafDetail(int facing) {
+		if (microvoxel$leafDetail == null) {
+			microvoxel$leafDetail = new ChunkMeshBufferBuilder[ModelQuadFacing.COUNT];
+		}
+		ChunkMeshBufferBuilder buffer = microvoxel$leafDetail[facing];
+		if (buffer == null) {
+			buffer = microvoxel$createAndStart(LEAF_CAPACITY);
+			microvoxel$leafDetail[facing] = buffer;
+		}
+		return buffer;
+	}
+
+	@Unique
+	private ChunkMeshBufferBuilder microvoxel$ensureHalfLod(int facing) {
+		if (microvoxel$halfLod == null) {
+			microvoxel$halfLod = new ChunkMeshBufferBuilder[ModelQuadFacing.COUNT];
+		}
+		ChunkMeshBufferBuilder buffer = microvoxel$halfLod[facing];
+		if (buffer == null) {
+			buffer = microvoxel$createAndStart(HALF_LOD_CAPACITY);
+			microvoxel$halfLod[facing] = buffer;
+		}
+		return buffer;
 	}
 
 	@Override
 	public void microvoxel$split(ChunkVertexType type, boolean proxy) {
-		microvoxel$detail = microvoxel$buffers(type, DETAIL_CAPACITY);
-		microvoxel$leafDetail = microvoxel$buffers(type, LEAF_CAPACITY);
-		if (DevFlags.ZERO_REBUILD_LOD && DevFlags.DIRECT_MESHER) {
-			microvoxel$halfLod = microvoxel$buffers(type, HALF_LOD_CAPACITY);
-		}
-		if (proxy) {
-			microvoxel$proxy = new ChunkMeshBufferBuilder(type, PROXY_CAPACITY);
-			microvoxel$leafProxy = new ChunkMeshBufferBuilder(type, PROXY_CAPACITY);
-			microvoxel$farProxy = new ChunkMeshBufferBuilder(type, PROXY_CAPACITY);
-		}
+		microvoxel$vertexType = type;
+		microvoxel$splitEnabled = true;
+		microvoxel$proxyEnabled = proxy;
 	}
 
 	@Override
 	public void microvoxel$route(int route) {
-		microvoxel$route = microvoxel$detail == null ? OWN : route;
+		microvoxel$route = microvoxel$splitEnabled ? route : OWN;
 	}
 
 	@Override
@@ -84,6 +118,33 @@ public class SodiumBakedChunkModelBuilderMixin implements ShadowSplitBuilder {
 	}
 
 	@Override
+	public @Nullable ChunkMeshBufferBuilder microvoxel$ensureProxy() {
+		if (!microvoxel$proxyEnabled || microvoxel$vertexType == null) return null;
+		if (microvoxel$proxy == null) {
+			microvoxel$proxy = microvoxel$createAndStart(PROXY_CAPACITY);
+		}
+		return microvoxel$proxy;
+	}
+
+	@Override
+	public @Nullable ChunkMeshBufferBuilder microvoxel$ensureLeafProxy() {
+		if (!microvoxel$proxyEnabled || microvoxel$vertexType == null) return null;
+		if (microvoxel$leafProxy == null) {
+			microvoxel$leafProxy = microvoxel$createAndStart(PROXY_CAPACITY);
+		}
+		return microvoxel$leafProxy;
+	}
+
+	@Override
+	public @Nullable ChunkMeshBufferBuilder microvoxel$ensureFarProxy() {
+		if (!microvoxel$proxyEnabled || microvoxel$vertexType == null) return null;
+		if (microvoxel$farProxy == null) {
+			microvoxel$farProxy = microvoxel$createAndStart(PROXY_CAPACITY);
+		}
+		return microvoxel$farProxy;
+	}
+
+	@Override
 	public int microvoxel$routeCount(int route) {
 		ChunkMeshBufferBuilder[] buffers = switch (route) {
 			case LEAVES -> microvoxel$leafDetail;
@@ -93,20 +154,32 @@ public class SodiumBakedChunkModelBuilderMixin implements ShadowSplitBuilder {
 		if (buffers == null) return 0;
 		int count = 0;
 		for (int facing = 0; facing < ModelQuadFacing.COUNT; facing++) {
-			count += buffers[facing].count();
+			ChunkMeshBufferBuilder buffer = buffers[facing];
+			if (buffer != null) {
+				count += buffer.count();
+			}
 		}
 		return count;
 	}
 
 	@Override
 	public boolean microvoxel$split() {
-		if (microvoxel$detail == null) return false;
-		if (microvoxel$proxy != null && (!microvoxel$proxy.isEmpty() || !microvoxel$leafProxy.isEmpty() || !microvoxel$farProxy.isEmpty())) {
+		if (!microvoxel$splitEnabled) return false;
+		if ((microvoxel$proxy != null && !microvoxel$proxy.isEmpty())
+				|| (microvoxel$leafProxy != null && !microvoxel$leafProxy.isEmpty())
+				|| (microvoxel$farProxy != null && !microvoxel$farProxy.isEmpty())) {
 			return true;
 		}
+		return microvoxel$hasAny(microvoxel$detail)
+				|| microvoxel$hasAny(microvoxel$leafDetail)
+				|| microvoxel$hasAny(microvoxel$halfLod);
+	}
+
+	@Unique
+	private static boolean microvoxel$hasAny(ChunkMeshBufferBuilder @Nullable [] buffers) {
+		if (buffers == null) return false;
 		for (int facing = 0; facing < ModelQuadFacing.COUNT; facing++) {
-			if (!microvoxel$detail[facing].isEmpty() || !microvoxel$leafDetail[facing].isEmpty()
-					|| (microvoxel$halfLod != null && !microvoxel$halfLod[facing].isEmpty())) {
+			if (buffers[facing] != null && !buffers[facing].isEmpty()) {
 				return true;
 			}
 		}
@@ -115,44 +188,66 @@ public class SodiumBakedChunkModelBuilderMixin implements ShadowSplitBuilder {
 
 	@ModifyReturnValue(method = "getVertexBuffer", at = @At("RETURN"))
 	private ChunkMeshBufferBuilder microvoxel$routeDetail(ChunkMeshBufferBuilder buffer, @Local(argsOnly = true) ModelQuadFacing facing) {
+		if (!microvoxel$splitEnabled || microvoxel$vertexType == null) {
+			return buffer;
+		}
 		return switch (microvoxel$route) {
-			case DETAIL -> microvoxel$detail[facing.ordinal()];
-			case LEAVES -> microvoxel$leafDetail[facing.ordinal()];
-			case HALF_LOD -> microvoxel$halfLod != null ? microvoxel$halfLod[facing.ordinal()] : buffer;
+			case DETAIL -> microvoxel$ensureDetail(facing.ordinal());
+			case LEAVES -> microvoxel$ensureLeafDetail(facing.ordinal());
+			case HALF_LOD -> (DevFlags.ZERO_REBUILD_LOD && DevFlags.DIRECT_MESHER)
+					? microvoxel$ensureHalfLod(facing.ordinal())
+					: buffer;
 			default -> buffer;
 		};
 	}
 
 	@Inject(method = "begin", at = @At("TAIL"))
 	private void microvoxel$begin(CallbackInfo ci, @Local(argsOnly = true) int sectionIndex) {
+		microvoxel$sectionIndex = sectionIndex;
 		microvoxel$route = OWN;
-		if (microvoxel$detail != null) {
-			for (ChunkMeshBufferBuilder buffer : microvoxel$detail) buffer.start(sectionIndex);
-			for (ChunkMeshBufferBuilder buffer : microvoxel$leafDetail) buffer.start(sectionIndex);
-		}
-		if (microvoxel$halfLod != null) {
-			for (ChunkMeshBufferBuilder buffer : microvoxel$halfLod) buffer.start(sectionIndex);
-		}
-		if (microvoxel$proxy != null) {
-			microvoxel$proxy.start(sectionIndex);
-			microvoxel$leafProxy.start(sectionIndex);
-			microvoxel$farProxy.start(sectionIndex);
+		microvoxel$startAll(microvoxel$detail, sectionIndex);
+		microvoxel$startAll(microvoxel$leafDetail, sectionIndex);
+		microvoxel$startAll(microvoxel$halfLod, sectionIndex);
+		if (microvoxel$proxy != null) microvoxel$proxy.start(sectionIndex);
+		if (microvoxel$leafProxy != null) microvoxel$leafProxy.start(sectionIndex);
+		if (microvoxel$farProxy != null) microvoxel$farProxy.start(sectionIndex);
+	}
+
+	@Unique
+	private static void microvoxel$startAll(ChunkMeshBufferBuilder @Nullable [] buffers, int sectionIndex) {
+		if (buffers == null) return;
+		for (ChunkMeshBufferBuilder buffer : buffers) {
+			if (buffer != null) buffer.start(sectionIndex);
 		}
 	}
 
 	@Inject(method = "destroy", at = @At("TAIL"))
 	private void microvoxel$destroy(CallbackInfo ci) {
-		if (microvoxel$detail != null) {
-			for (ChunkMeshBufferBuilder buffer : microvoxel$detail) buffer.destroy();
-			for (ChunkMeshBufferBuilder buffer : microvoxel$leafDetail) buffer.destroy();
-		}
-		if (microvoxel$halfLod != null) {
-			for (ChunkMeshBufferBuilder buffer : microvoxel$halfLod) buffer.destroy();
-		}
+		microvoxel$destroyAll(microvoxel$detail);
+		microvoxel$destroyAll(microvoxel$leafDetail);
+		microvoxel$destroyAll(microvoxel$halfLod);
+		microvoxel$detail = null;
+		microvoxel$leafDetail = null;
+		microvoxel$halfLod = null;
 		if (microvoxel$proxy != null) {
 			microvoxel$proxy.destroy();
+			microvoxel$proxy = null;
+		}
+		if (microvoxel$leafProxy != null) {
 			microvoxel$leafProxy.destroy();
+			microvoxel$leafProxy = null;
+		}
+		if (microvoxel$farProxy != null) {
 			microvoxel$farProxy.destroy();
+			microvoxel$farProxy = null;
+		}
+	}
+
+	@Unique
+	private static void microvoxel$destroyAll(ChunkMeshBufferBuilder @Nullable [] buffers) {
+		if (buffers == null) return;
+		for (ChunkMeshBufferBuilder buffer : buffers) {
+			if (buffer != null) buffer.destroy();
 		}
 	}
 }
