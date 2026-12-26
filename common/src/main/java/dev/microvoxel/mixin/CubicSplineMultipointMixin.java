@@ -1,13 +1,11 @@
 package dev.microvoxel.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Stream;
 import net.minecraft.util.CubicSpline;
+import net.minecraft.util.ToFloatFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -22,7 +20,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CubicSplineMultipointMixin {
 	@Shadow
 	@Final
+	private ToFloatFunction<?> coordinate;
+
+	@Shadow
+	@Final
+	private float[] locations;
+
+	@Shadow
+	@Final
 	private List<CubicSpline<?, ?>> values;
+
+	@Shadow
+	@Final
+	private float[] derivatives;
+
+	@Shadow
+	private static <C, I extends ToFloatFunction<C>> CubicSpline.Multipoint<C, I> create(
+			I coordinate, float[] locations, List<CubicSpline<C, I>> values, float[] derivatives) {
+		throw new AssertionError();
+	}
 
 	@Unique
 	private int microvoxel$hash;
@@ -64,31 +80,12 @@ public abstract class CubicSplineMultipointMixin {
 		return low - 1;
 	}
 
-	@WrapOperation(
-		method = "mapAll",
-		at = @At(value = "INVOKE", target = "Ljava/util/List;stream()Ljava/util/stream/Stream;")
-	)
-	private Stream<?> microvoxel$skipStream(List<?> instance, Operation<Stream<?>> original) {
-		return null;
-	}
-
-	@WrapOperation(
-		method = "mapAll",
-		at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;map(Ljava/util/function/Function;)Ljava/util/stream/Stream;")
-	)
-	private Stream<?> microvoxel$skipMap(Stream<?> instance, Function<?, ?> mapper, Operation<Stream<?>> original) {
-		return null;
-	}
-
 	@SuppressWarnings({"unchecked", "rawtypes"})
-	@WrapOperation(
-		method = "mapAll",
-		at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;toList()Ljava/util/List;")
-	)
-	private List<CubicSpline<?, ?>> microvoxel$mapValues(
-			Stream<?> instance,
-			Operation<List<CubicSpline<?, ?>>> original,
-			@Local(argsOnly = true) CubicSpline.CoordinateVisitor visitor) {
+	@WrapMethod(method = "mapAll")
+	private CubicSpline<?, ?> microvoxel$mapAll(
+			CubicSpline.CoordinateVisitor visitor,
+			Operation<CubicSpline<?, ?>> original) {
+		ToFloatFunction mappedCoord = (ToFloatFunction) visitor.visit(this.coordinate);
 		List<CubicSpline<?, ?>> vals = this.values;
 		int n = vals.size();
 		CubicSpline<?, ?>[] arr = null;
@@ -105,6 +102,7 @@ public abstract class CubicSplineMultipointMixin {
 				arr[i] = m;
 			}
 		}
-		return arr == null ? vals : Arrays.asList(arr);
+		List mappedVals = arr == null ? vals : Arrays.asList(arr);
+		return create(mappedCoord, this.locations, mappedVals, this.derivatives);
 	}
 }

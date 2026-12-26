@@ -700,6 +700,7 @@ struct EnvCallCtx {
     jobject envObj;
     jintArray missCoordsArr;
     jdoubleArray missValuesArr;
+    bool* aborted;
 };
 
 struct CliffHeightCache2D {
@@ -727,6 +728,10 @@ struct CliffHeightCache2D {
     }
 
     void fetch4(const EnvCallCtx& ctx, int32_t wx0, int32_t wz0, int32_t step, double out[4]) {
+        if (ctx.aborted && *ctx.aborted) {
+            out[0] = out[1] = out[2] = out[3] = 0.0;
+            return;
+        }
         int32_t missCoords[8];
         uint64_t missKeys[4];
         int missCorners[4];
@@ -756,12 +761,28 @@ struct CliffHeightCache2D {
         }
 
         if (missCount > 0) {
+            if (ctx.aborted && *ctx.aborted) return;
             ensure_cliff_callbacks(ctx.jni);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             double missVals[4] = {};
             ctx.jni->SetIntArrayRegion(ctx.missCoordsArr, 0, missCount * 2, (const jint*)missCoords);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             ctx.jni->CallStaticVoidMethod(g_cliffReliefClass, g_fillHeightNodesMid, ctx.envObj, (jint)missCount, ctx.missCoordsArr, ctx.missValuesArr);
-            if (ctx.jni->ExceptionCheck()) return;
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             ctx.jni->GetDoubleArrayRegion(ctx.missValuesArr, 0, missCount, missVals);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
 
             for (int m = 0; m < missCount; m++) {
                 uint64_t k = missKeys[m];
@@ -864,6 +885,7 @@ struct CliffEnvCache {
     }
 
     void fillCell(const EnvCallCtx& ctx, int32_t ix, int32_t iy, int32_t iz, int cellSlot, uint64_t ckey) {
+        if (ctx.aborted && *ctx.aborted) return;
         double* dst = &cellValues[cellSlot * 8];
         int32_t missCoords[24];
         uint64_t missKeys[8];
@@ -897,12 +919,28 @@ struct CliffEnvCache {
         }
 
         if (missCount > 0) {
+            if (ctx.aborted && *ctx.aborted) return;
             ensure_cliff_callbacks(ctx.jni);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             double missVals[8] = {};
             ctx.jni->SetIntArrayRegion(ctx.missCoordsArr, 0, missCount * 3, (const jint*)missCoords);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             ctx.jni->CallStaticVoidMethod(g_cliffReliefClass, g_fillNodesMid, ctx.envObj, (jint)missCount, ctx.missCoordsArr, ctx.missValuesArr);
-            if (ctx.jni->ExceptionCheck()) return;
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
             ctx.jni->GetDoubleArrayRegion(ctx.missValuesArr, 0, missCount, missVals);
+            if (ctx.jni->ExceptionCheck()) {
+                if (ctx.aborted) *ctx.aborted = true;
+                return;
+            }
 
             for (int m = 0; m < missCount; m++) {
                 uint64_t nkey = missKeys[m];
@@ -928,6 +966,7 @@ struct CliffEnvCache {
     }
 
     double sample(const EnvCallCtx& ctx, double x, double y, double z) {
+        if (ctx.aborted && *ctx.aborted) return 0.0;
         double gx = (width == 1) ? x : (dyadicW ? x * invW : x / width);
         double gz = (width == 1) ? z : (dyadicW ? z * invW : z / width);
         int32_t ix = floor_i(gx), iz = floor_i(gz);
@@ -942,7 +981,7 @@ struct CliffEnvCache {
                 if (!cell2DPresent[slot2] || cell2DKeys[slot2] != k2) {
                     double* dst4 = &cell2DHeights[slot2 * 4];
                     tl_height2d.fetch4(ctx, ix * width, iz * width, width, dst4);
-                    if (ctx.jni->ExceptionCheck()) return 0.0;
+                    if (ctx.aborted && *ctx.aborted) return 0.0;
                     cell2DKeys[slot2] = k2;
                     cell2DPresent[slot2] = 1;
                     cell2DFinite[slot2] = (std::isfinite(dst4[0]) && std::isfinite(dst4[1])
@@ -968,7 +1007,7 @@ struct CliffEnvCache {
             slot = env_hash(key) & CELL_MASK;
             if (!cellPresent[slot] || cellKeys[slot] != key) {
                 fillCell(ctx, ix, iy, iz, slot, key);
-                if (ctx.jni->ExceptionCheck()) return 0.0;
+                if (ctx.aborted && *ctx.aborted) return 0.0;
             }
             lastCellKey = key;
             lastCellSlot = slot;
@@ -1559,6 +1598,7 @@ struct CliffReliefState {
     int blockX = 0, blockY = 0, blockZ = 0;
     int fromX = 0, toX = 0, fromZ = 0, toZ = 0;
     bool cellNoWall = false;
+    bool jniAborted = false;
     EnvCallCtx coarseCtx{};
     EnvCallCtx wallCtx{};
 
@@ -1732,6 +1772,7 @@ struct CliffReliefState {
     }
 
     bool rock(int x, int y, int z) {
+        if (jniAborted) return false;
         double tx = x * 0.5 - 0.25, ty = y * 0.5 - 0.25, tz = z * 0.5 - 0.25;
         double s000 = samples[0], s100 = samples[1], s010 = samples[2], s110 = samples[3];
         double s001 = samples[4], s101 = samples[5], s011 = samples[6], s111 = samples[7];
@@ -1815,6 +1856,7 @@ struct CliffReliefState {
     }
 
     bool kept(int x, int y, int z) {
+        if (jniAborted) return false;
         if (x < -MARGIN || x >= 4 + MARGIN || z < -MARGIN || z >= 4 + MARGIN) return false;
         int at = (y * SPAN + z + MARGIN) * SPAN + x + MARGIN;
         int32_t key = stamp << 2;
@@ -1854,8 +1896,9 @@ struct CliffReliefState {
         int triv = trivialBlock(sArr, noWall);
         if (triv != 0) return triv == 2 ? trilinearMask(sArr) : (triv > 0 ? ~0LL : 0LL);
         ensure(s, fk, cId, cw, ch, wId, ww, wh);
-        coarseCtx = { jni, cObj, missCoordsArr, missValuesArr };
-        wallCtx = { jni, (wId == cId) ? cObj : wObj, missCoordsArr, missValuesArr };
+        jniAborted = false;
+        coarseCtx = { jni, cObj, missCoordsArr, missValuesArr, &jniAborted };
+        wallCtx = { jni, (wId == cId) ? cObj : wObj, missCoordsArr, missValuesArr, &jniAborted };
         samples = sArr;
         blockX = bx; blockY = by; blockZ = bz;
         fromX = fX; toX = tX;
@@ -1874,6 +1917,7 @@ struct CliffReliefState {
                     if (kept(x, y, z)) {
                         m |= 1LL << (x + (z << 2) + (y << 4));
                     }
+                    if (jniAborted) return 0LL;
                 }
             }
         }
@@ -1891,8 +1935,9 @@ struct CliffReliefState {
         int triv = trivialBlock(sArr, noWall);
         if (triv != 0) return triv == 2 ? trilinearMask(sArr) : (triv > 0 ? ~0LL : 0LL);
         ensure2D(s, fk, worldId, cw, ch, cyOff, ww, wh, wyOff);
-        coarseCtx = { jni, cObj, missCoordsArr, missValuesArr };
-        wallCtx = { jni, wObj, missCoordsArr, missValuesArr };
+        jniAborted = false;
+        coarseCtx = { jni, cObj, missCoordsArr, missValuesArr, &jniAborted };
+        wallCtx = { jni, wObj, missCoordsArr, missValuesArr, &jniAborted };
         samples = sArr;
         blockX = bx; blockY = by; blockZ = bz;
         fromX = fX; toX = tX;
@@ -1911,6 +1956,7 @@ struct CliffReliefState {
                     if (kept(x, y, z)) {
                         m |= 1LL << (x + (z << 2) + (y << 4));
                     }
+                    if (jniAborted) return 0LL;
                 }
             }
         }
@@ -2799,6 +2845,7 @@ Java_dev_microvoxel_worldgen_NativeWorldgen_cliffMask(JNIEnv* env, jclass,
         jintArray missCoords, jdoubleArray missValues) {
     jdouble s[8];
     env->GetDoubleArrayRegion(samples, offset, 8, s);
+    if (env->ExceptionCheck()) return 0;
     return (jlong)tl_cliff.mask(
             env, (int64_t)seed, forcedKind,
             (int64_t)coarseId, coarseEnv, coarseW, coarseH,
@@ -2819,6 +2866,7 @@ Java_dev_microvoxel_worldgen_NativeWorldgen_cliffMask2D(JNIEnv* env, jclass,
         jintArray missCoords, jdoubleArray missValues) {
     jdouble s[8];
     env->GetDoubleArrayRegion(samples, offset, 8, s);
+    if (env->ExceptionCheck()) return 0;
     return (jlong)tl_cliff.mask2D(
             env, (int64_t)seed, forcedKind,
             (int64_t)worldId, coarseEnv, coarseW, coarseH, coarseYOff,

@@ -31,6 +31,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void cliffGeologyMatchesJavaAcrossAllKindsAndBlends() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		Random rng = new Random(42L);
 		for (CliffGeology.Kind forced : new CliffGeology.Kind[] {
 				null, CliffGeology.Kind.SANDSTONE, CliffGeology.Kind.GRANITE,
@@ -50,6 +51,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void macroErosionMatchesJava() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		long seed = 0x5EEDBEEFL;
 		MacroErosion.Heights heights = (x, z) -> 80.0 + 40.0 * Math.sin(x * 0.03) + 35.0 * Math.cos(z * 0.025);
 		MacroErosion erosion = new MacroErosion(seed, heights);
@@ -70,6 +72,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void submergedPassageFineMatchesJava() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		SubmergedPassage.Node a = new SubmergedPassage.Node(0, 0, 20, 4.5, 4.5);
 		SubmergedPassage.Node b = new SubmergedPassage.Node(1, 0, 14, 34.5, 18.5);
 		SubmergedPassage.Plan plan = SubmergedPassage.connect(a, b, 777L);
@@ -92,6 +95,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void squeezePassageFineMatchesJava() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		SqueezePassage.Plan plan = SqueezePassage.connect(
 				new SubmergedPassage.Point(2.5, 72.0, 2.5),
 				new SubmergedPassage.Point(24.5, 52.0, 16.5),
@@ -115,6 +119,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void cliffReliefMaskMatchesJavaAcrossKindsAndSlopes() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		CliffEnvelope coarse = new CliffEnvelope(
 				(x, y, z) -> 18.0 - x + 0.15 * Math.sin(z * 0.25) - (y - 80) * 0.12, 4, 8);
 		CliffEnvelope wall = new CliffEnvelope(
@@ -150,6 +155,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void erosionSampleBatchMatchesJava() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		long seed = 0x5EEDBEEFL;
 		MacroErosion.Heights heights = (x, z) -> 80.0 + 40.0 * Math.sin(x * 0.03) + 35.0 * Math.cos(z * 0.025);
 		MacroErosion erosion = new MacroErosion(seed, heights);
@@ -175,6 +181,7 @@ final class NativeWorldgenTest {
 
 	@Test
 	void submergedAndSqueezeFineBatchMatchPerBlockExactly() {
+		assumeTrue(NativeWorldgen.available(), "Native AVX2 worldgen library not available");
 		SubmergedPassage.Plan sub = SubmergedPassage.connect(
 				new SubmergedPassage.Node(0, 0, 20, 4.5, 4.5),
 				new SubmergedPassage.Node(1, 0, 14, 34.5, 18.5), 777L);

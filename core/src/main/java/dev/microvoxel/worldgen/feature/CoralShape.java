@@ -1,5 +1,6 @@
 package dev.microvoxel.worldgen.feature;
 
+import java.util.Arrays;
 import java.util.SplittableRandom;
 
 import org.jetbrains.annotations.Nullable;
@@ -36,14 +37,30 @@ public final class CoralShape {
 	public enum Form {
 		// The mound is after the others that grow on their own, as it is not one that grows on a mound, and those
 		// after it are small, and grow about another colony.
-		PIPES(0), BOULDER(1), GRAPES(2), FLAMES(3), FAN(3), ANTLERS(4), TABLE(4), ELKHORN(4), PAGODA(2), CANDELABRA(2), PILLARS(1), HAMMERS(0), MOUND(1),
-		MUSHROOM(1);
+		PIPES(0, REACH, TALLEST),
+		BOULDER(1, REACH, 34),
+		GRAPES(2, 42, TALLEST),
+		FLAMES(3, 32, 58),
+		FAN(3, FAN_REACH, FAN_TOP),
+		ANTLERS(4, REACH, TALLEST),
+		TABLE(4, REACH, 52),
+		ELKHORN(4, REACH, 56),
+		PAGODA(2, 18, 44),
+		CANDELABRA(2, 28, 54),
+		PILLARS(1, 32, TALLEST),
+		HAMMERS(0, 18, 24),
+		MOUND(1, REACH, TALLEST),
+		MUSHROOM(1, 10, 6);
 
 		/** Which of the corals its shape is the likeness of. */
 		public final int likeness;
+		/** Maximum horizontal reach and vertical top (in quarter cells) that this form can occupy. */
+		final int maxReach, maxTop;
 
-		Form(int likeness) {
+		Form(int likeness, int maxReach, int maxTop) {
 			this.likeness = likeness;
+			this.maxReach = maxReach;
+			this.maxTop = maxTop;
 		}
 
 		/** Whether it is too small to be a colony on its own, and grows about one that is. */
@@ -71,8 +88,22 @@ public final class CoralShape {
 	private static final Form[] FORMS = Form.values();
 	private static final int[][] SIDES = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 
+	/** Thread-local reusable bitmap scratch buffers with re-entrancy guard (for {@link Form#MOUND} gardening). */
+	private static final class Scratch {
+		long[] rows = new long[0];
+		long[] held = new long[0];
+		boolean inUse;
+	}
+
+	private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+
 	/** Its cells while it grows: those of a row along x are the bits of as many of these as it is wide. */
 	private long[] rows;
+	/** Active word count inside {@link #rows} (may be smaller than {@code rows.length} when reusing scratch). */
+	private final int rowWords;
+	/** Borrowed thread-local scratch holder, or null for nested allocations inside {@link #garden}. */
+	@Nullable
+	private final Scratch scratch;
 	private final Long2LongOpenHashMap cells = new Long2LongOpenHashMap();
 	/** The eighth cells of each block, by layer, where it is grown of those. */
 	private final Long2ObjectOpenHashMap<long[]> fine = new Long2ObjectOpenHashMap<>();
@@ -111,12 +142,44 @@ public final class CoralShape {
 		this.middle = this.reach + centre;
 		this.side = this.reach * 2 + 8 * scale;
 		this.words = side + 63 >> 6;
-		this.rows = new long[(this.top + under) * side * words];
+		this.rowWords = (this.top + under) * side * words;
+		Scratch local = SCRATCH.get();
+		if (!local.inUse) {
+			local.inUse = true;
+			this.scratch = local;
+			if (local.rows.length < rowWords) {
+				local.rows = new long[rowWords];
+			} else {
+				Arrays.fill(local.rows, 0, rowWords, 0L);
+			}
+			this.rows = local.rows;
+		} else {
+			this.scratch = null;
+			this.rows = new long[rowWords];
+		}
 		this.tints.defaultReturnValue((byte) -1);
 		// Most are of a size, some are young, and a few are older than all that is about them.
 		double age = random.nextDouble();
 		double size = age < 0.2 ? between(0.5, 0.7) : age < 0.7 ? between(0.8, 1.1) : age < 0.92 ? between(1.25, 1.7) : between(1.9, 2.5);
 		this.grown = young ? Math.min(size, 1.1) : size;
+	}
+
+	private void releaseScratch() {
+		this.rows = null;
+		if (scratch != null) {
+			scratch.inUse = false;
+		}
+	}
+
+	/** Number of {@code long} words required in the working bitmap for a colony of {@code form}. */
+	static int bitmapLongs(Form form, int room, int reach, boolean fine) {
+		int scale = fine && form != Form.MOUND ? 2 : 1;
+		int top = Math.min(room, form.maxTop) * scale;
+		int under = UNDER * scale;
+		int r = Math.min(reach, form.maxReach) * scale;
+		int side = r * 2 + 8 * scale;
+		int words = side + 63 >> 6;
+		return (top + under) * side * words;
 	}
 
 	/**
@@ -146,33 +209,36 @@ public final class CoralShape {
 		if (room < LEAST) {
 			return null;
 		}
-		boolean fan = form == Form.FAN;
 		// A mound is not, as it is too large for its eighths to be seen, and what grows on it is of its quarter cells.
-		CoralShape coral = new CoralShape(seed, Math.min(room, fan ? FAN_TOP : TALLEST), current, fan ? Math.min(reach, FAN_REACH) : reach, reach < REACH,
+		CoralShape coral = new CoralShape(seed, Math.min(room, form.maxTop), current, Math.min(reach, form.maxReach), reach < REACH,
 				fine && form != Form.MOUND ? 2 : 1);
-		switch (form) {
-			case PIPES -> coral.pipes();
-			case BOULDER -> coral.boulder();
-			case GRAPES -> coral.grapes();
-			case FLAMES -> coral.flames();
-			case FAN -> coral.fan();
-			case ANTLERS -> coral.antlers();
-			case TABLE -> coral.table();
-			case ELKHORN -> coral.elkhorn();
-			case PAGODA -> coral.pagoda();
-			case CANDELABRA -> coral.candelabra();
-			case PILLARS -> coral.pillars();
-			case HAMMERS -> coral.hammers();
-			case MUSHROOM -> coral.mushroom();
-			case MOUND -> {
-				coral.mound();
-				coral.garden(sunk);
+		try {
+			switch (form) {
+				case PIPES -> coral.pipes();
+				case BOULDER -> coral.boulder();
+				case GRAPES -> coral.grapes();
+				case FLAMES -> coral.flames();
+				case FAN -> coral.fan();
+				case ANTLERS -> coral.antlers();
+				case TABLE -> coral.table();
+				case ELKHORN -> coral.elkhorn();
+				case PAGODA -> coral.pagoda();
+				case CANDELABRA -> coral.candelabra();
+				case PILLARS -> coral.pillars();
+				case HAMMERS -> coral.hammers();
+				case MUSHROOM -> coral.mushroom();
+				case MOUND -> {
+					coral.mound();
+					coral.garden(sunk);
+				}
 			}
-		}
-		coral.hold();
-		// Its ribs are threads, so that there are only as many more of its cells as each is shorter.
-		if (coral.pack(sunk) < FEWEST * coral.scale) {
-			return null;
+			coral.hold();
+			// Its ribs are threads, so that there are only as many more of its cells as each is shorter.
+			if (coral.pack(sunk) < FEWEST * coral.scale) {
+				return null;
+			}
+		} finally {
+			coral.releaseScratch();
 		}
 		if (form == Form.MOUND) {
 			coral.paint();
@@ -1245,7 +1311,17 @@ public final class CoralShape {
 
 	/** Leaves only what is of a piece with what is on the ground, cell by cell. */
 	private void hold() {
-		long[] held = new long[rows.length];
+		long[] held;
+		if (scratch != null) {
+			if (scratch.held.length < rowWords) {
+				scratch.held = new long[rowWords];
+			} else {
+				Arrays.fill(scratch.held, 0, rowWords, 0L);
+			}
+			held = scratch.held;
+		} else {
+			held = new long[rowWords];
+		}
 		IntArrayList next = new IntArrayList();
 		for (int row = 0; row < (under + scale) * side * words; row++) {
 			for (long left = rows[row]; left != 0; left &= left - 1) {
@@ -1273,7 +1349,7 @@ public final class CoralShape {
 	/** @return how many cells of it are over the ground, of those that it is grown of */
 	private int pack(int sunk) {
 		int over = 0, block = 4 * scale, shift = Integer.numberOfTrailingZeros(block);
-		for (int row = 0; row < rows.length; row++) {
+		for (int row = 0; row < rowWords; row++) {
 			int line = row / words, y = line / side - under, z = line % side - middle, down = y - sunk * scale;
 			for (long left = rows[row]; left != 0; left &= left - 1) {
 				int x = (row % words << 6 | Long.numberOfTrailingZeros(left)) - middle;

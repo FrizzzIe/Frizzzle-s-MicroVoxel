@@ -271,6 +271,27 @@ class CoralShapeTest {
 		}
 	}
 
+	@Test
+	void smallCoralFormsAllocateCompactBitmapsInsteadOfFullReach() {
+		int maxFineLongs = CoralShape.bitmapLongs(CoralShape.Form.PIPES, CoralShape.TALLEST, CoralShape.REACH, true);
+		int mushroomFineLongs = CoralShape.bitmapLongs(CoralShape.Form.MUSHROOM, CoralShape.TALLEST, CoralShape.REACH, true);
+		int fanFineLongs = CoralShape.bitmapLongs(CoralShape.Form.FAN, CoralShape.TALLEST, CoralShape.REACH, true);
+		int hammersFineLongs = CoralShape.bitmapLongs(CoralShape.Form.HAMMERS, CoralShape.TALLEST, CoralShape.REACH, true);
+		assertTrue(mushroomFineLongs < 2_500, "MUSHROOM fine bitmap should be tiny, got " + mushroomFineLongs + " longs");
+		assertTrue(mushroomFineLongs * 50 < maxFineLongs, "MUSHROOM should be >50x smaller than full PIPES bitmap");
+		assertTrue(fanFineLongs * 10 < maxFineLongs, "FAN should be >10x smaller than full PIPES bitmap");
+		assertTrue(hammersFineLongs * 10 < maxFineLongs, "HAMMERS should be >10x smaller than full PIPES bitmap");
+
+		// Reusing thread-local scratch across alternating large (MOUND/PIPES) and small (MUSHROOM) colonies stays deterministic.
+		CoralShape m1 = CoralShape.grow(CoralShape.Form.MUSHROOM, 99, 60, 0.3, 0, true);
+		CoralShape mound = CoralShape.grow(CoralShape.Form.MOUND, 99, 60, 0.3, 0, false);
+		CoralShape m2 = CoralShape.grow(CoralShape.Form.MUSHROOM, 99, 60, 0.3, 0, true);
+		assertNotNull(m1);
+		assertNotNull(mound);
+		assertEquals(m1.cells(), m2.cells());
+		assertEquals(m1.fine().keySet(), m2.fine().keySet());
+	}
+
 	private static long coarse(long[] layers) {
 		long mask = 0;
 		for (int y = 0; y < TerrainFine.SIZE; y++) {
