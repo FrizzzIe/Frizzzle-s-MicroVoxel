@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 
 import dev.microvoxel.Microvoxel;
 import dev.microvoxel.terrain.storage.TerrainSection;
@@ -16,6 +17,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An immutable precursor to the immediately following vanilla full-chunk packet.
@@ -30,7 +32,51 @@ public record TerrainChunkPayload(ResourceLocation dimension, ChunkPos pos, int 
 	private static final int MAX_PARTS = 16;
 	private static final int MAX_GEOMETRY_BYTES = 900_000;
 
-	public record Section(int y, TerrainSectionSnapshot geometry) {
+	/**
+	 * A section entry inside a {@link TerrainChunkPayload}. Caches its pre-encoded wire bytes when produced by
+	 * {@link #captureParts(LevelChunk)} so {@link #write} never encodes the same section twice.
+	 */
+	public static final class Section {
+		private final int y;
+		private final TerrainSectionSnapshot geometry;
+		private final byte @Nullable [] encoded;
+
+		public Section(int y, TerrainSectionSnapshot geometry) {
+			this(y, geometry, null);
+		}
+
+		Section(int y, TerrainSectionSnapshot geometry, byte @Nullable [] encoded) {
+			this.y = y;
+			this.geometry = Objects.requireNonNull(geometry, "geometry");
+			this.encoded = encoded;
+		}
+
+		public int y() {
+			return y;
+		}
+
+		public TerrainSectionSnapshot geometry() {
+			return geometry;
+		}
+
+		byte[] encoded() {
+			return encoded != null ? encoded : TerrainSectionCodec.encode(geometry);
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			return this == o || (o instanceof Section other && y == other.y && geometry.equals(other.geometry));
+		}
+
+		@Override
+		public int hashCode() {
+			return 31 * Integer.hashCode(y) + geometry.hashCode();
+		}
+
+		@Override
+		public String toString() {
+			return "Section[y=" + y + ", geometry=" + geometry + "]";
+		}
 	}
 
 	public TerrainChunkPayload(ResourceLocation dimension, ChunkPos pos, List<Section> sections) {
@@ -65,7 +111,8 @@ public record TerrainChunkPayload(ResourceLocation dimension, ChunkPos pos, int 
 		for (int i = 0; i < chunk.getSectionsCount(); i++) {
 			TerrainSectionSnapshot geometry = ((TerrainSection) chunk.getSection(i)).microvoxel$snapshot();
 			if (geometry.size() == 0) continue;
-			int estBytes = TerrainSectionCodec.encode(geometry).length;
+			byte[] encoded = TerrainSectionCodec.encode(geometry);
+			int estBytes = encoded.length;
 			if (estBytes > MAX_GEOMETRY_BYTES) {
 				throw new IllegalArgumentException("Single Microvoxel section exceeds protocol budget: " + estBytes);
 			}
@@ -74,7 +121,7 @@ public record TerrainChunkPayload(ResourceLocation dimension, ChunkPos pos, int 
 				current = new ArrayList<>();
 				currentBytes = 0;
 			}
-			current.add(new Section(chunk.getSectionYFromSectionIndex(i), geometry));
+			current.add(new Section(chunk.getSectionYFromSectionIndex(i), geometry, encoded));
 			currentBytes += estBytes;
 		}
 		if (!current.isEmpty()) {
@@ -102,7 +149,7 @@ public record TerrainChunkPayload(ResourceLocation dimension, ChunkPos pos, int 
 		buffer.writeVarInt(payload.sections.size());
 		int bytes = 0;
 		for (Section section : payload.sections) {
-			byte[] data = TerrainSectionCodec.encode(section.geometry);
+			byte[] data = section.encoded();
 			bytes += data.length;
 			if (bytes > MAX_GEOMETRY_BYTES || payload.sections.size() > MAX_SECTIONS) {
 				throw new IllegalArgumentException("Microvoxel chunk geometry exceeds the protocol budget");

@@ -10,6 +10,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Loader-provided transport; gameplay and storage do not depend on either loader API. */
 public final class TerrainNetworking {
+	/** Network protocol version negotiated during handshake; bump on any wire-format change. */
+	public static final String PROTOCOL_VERSION = "2";
+
 	@FunctionalInterface
 	public interface Sender {
 		boolean send(ServerPlayer player, CustomPacketPayload payload, PacketSendListener listener);

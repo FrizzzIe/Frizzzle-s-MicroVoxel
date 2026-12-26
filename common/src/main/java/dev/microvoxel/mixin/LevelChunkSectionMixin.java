@@ -49,11 +49,12 @@ public class LevelChunkSectionMixin implements TerrainSection, FrozenSection, Su
 
 	@Override
 	public TerrainSectionSnapshot microvoxel$snapshot() {
-		if (microvoxel$writer == null) {
+		TerrainSectionSnapshot.Builder w = microvoxel$writer;
+		if (w == null) {
 			return microvoxel$geometry;
 		}
 		if (microvoxel$exclusiveOwner == Thread.currentThread()) {
-			return microvoxel$writer.build();
+			return w.build();
 		}
 		synchronized (this) {
 			return microvoxel$writer == null ? microvoxel$geometry : microvoxel$writer.build();
@@ -244,35 +245,33 @@ public class LevelChunkSectionMixin implements TerrainSection, FrozenSection, Su
 	}
 
 	@Override
-	public void microvoxel$beginExclusiveBatch() {
+	public synchronized void microvoxel$beginExclusiveBatch() {
 		Thread self = Thread.currentThread();
-		if (microvoxel$exclusiveOwner == self) {
-			microvoxel$batchDepth++;
-			return;
+		if (microvoxel$batchDepth == 0) {
+			microvoxel$exclusiveOwner = self;
 		}
-		synchronized (this) {
-			if (microvoxel$batchDepth == 0) {
-				microvoxel$exclusiveOwner = self;
-			}
-			microvoxel$batchDepth++;
-		}
+		microvoxel$batchDepth++;
 	}
 
 	@Override
 	public void microvoxel$endExclusiveBatch() {
 		Thread self = Thread.currentThread();
 		if (microvoxel$exclusiveOwner == self) {
-			if (microvoxel$batchDepth <= 0) {
-				throw new IllegalStateException("Unbalanced exclusive terrain batch");
-			}
-			if (--microvoxel$batchDepth == 0) {
-				TerrainSectionSnapshot.Builder w = microvoxel$writer;
-				if (w != null) {
-					microvoxel$geometry = w.build();
-					microvoxel$writer = null;
-					w.release();
+			// Hold the section monitor when finalizing, clearing the writer, and releasing the pooled builder so
+			// concurrent neighbor-chunk WorldGenRegion readers never race against a recycled Builder instance.
+			synchronized (this) {
+				if (microvoxel$batchDepth <= 0) {
+					throw new IllegalStateException("Unbalanced exclusive terrain batch");
 				}
-				microvoxel$exclusiveOwner = null;
+				if (--microvoxel$batchDepth == 0) {
+					TerrainSectionSnapshot.Builder w = microvoxel$writer;
+					if (w != null) {
+						microvoxel$geometry = w.build();
+						microvoxel$writer = null;
+						w.release();
+					}
+					microvoxel$exclusiveOwner = null;
+				}
 			}
 			return;
 		}

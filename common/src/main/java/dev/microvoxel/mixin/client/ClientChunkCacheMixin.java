@@ -8,8 +8,7 @@ import dev.microvoxel.net.TerrainChunkPayload;
 import dev.microvoxel.net.TerrainInbox;
 import dev.microvoxel.terrain.storage.TerrainSection;
 import dev.microvoxel.terrain.storage.TerrainSectionSnapshot;
-import io.netty.handler.codec.DecoderException;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.nbt.CompoundTag;
@@ -27,35 +26,45 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ClientChunkCache.class)
 public class ClientChunkCacheMixin implements TerrainInbox {
 	@Shadow @Final private ClientLevel level;
-	@Unique private final Long2ObjectOpenHashMap<TerrainChunkPayload> microvoxel$pending = new Long2ObjectOpenHashMap<>();
+	@Unique private final Long2ObjectLinkedOpenHashMap<TerrainChunkPayload> microvoxel$pending = new Long2ObjectLinkedOpenHashMap<>();
 
 	@Override
 	public void microvoxel$stage(TerrainChunkPayload payload) {
+		// Silently discard stale cross-dimension packets instead of disconnecting the client.
 		if (!level.dimension().location().equals(payload.dimension())) {
-			throw new DecoderException("Microvoxel geometry belongs to another dimension");
+			return;
 		}
 		long key = payload.pos().toLong();
 		if (payload.partCount() == 1) {
-			if (microvoxel$pending.size() >= 256 || microvoxel$pending.putIfAbsent(key, payload) != null) {
-				throw new DecoderException("Unpaired Microvoxel chunk geometry packets");
+			if (!microvoxel$pending.containsKey(key)) {
+				while (microvoxel$pending.size() >= 256) {
+					microvoxel$pending.removeFirst();
+				}
 			}
+			microvoxel$pending.putAndMoveToLast(key, payload);
 			return;
 		}
 		TerrainChunkPayload existing = microvoxel$pending.get(key);
-		if (existing == null) {
-			if (microvoxel$pending.size() >= 256 || payload.partIndex() != 0) {
-				throw new DecoderException("Out-of-order Microvoxel chunk geometry part");
+		if (existing == null || payload.partIndex() == 0) {
+			if (payload.partIndex() != 0) {
+				return;
 			}
-			microvoxel$pending.put(key, payload);
+			if (existing == null) {
+				while (microvoxel$pending.size() >= 256) {
+					microvoxel$pending.removeFirst();
+				}
+			}
+			microvoxel$pending.putAndMoveToLast(key, payload);
 			return;
 		}
 		if (existing.partCount() != payload.partCount() || payload.partIndex() != existing.partIndex() + 1) {
-			throw new DecoderException("Mismatched Microvoxel chunk geometry part sequence");
+			microvoxel$pending.remove(key);
+			return;
 		}
 		java.util.ArrayList<TerrainChunkPayload.Section> merged = new java.util.ArrayList<>(existing.sections().size() + payload.sections().size());
 		merged.addAll(existing.sections());
 		merged.addAll(payload.sections());
-		microvoxel$pending.put(key, new TerrainChunkPayload(payload.dimension(), payload.pos(), payload.partIndex(), payload.partCount(), merged));
+		microvoxel$pending.putAndMoveToLast(key, new TerrainChunkPayload(payload.dimension(), payload.pos(), payload.partIndex(), payload.partCount(), merged));
 	}
 
 	//? if >=1.21.5 {
@@ -80,7 +89,7 @@ CompoundTag heightmaps,
 			for (TerrainChunkPayload.Section section : payload.sections()) {
 				int i = chunk.getSectionIndexFromSectionY(section.y());
 				if (i < 0 || i >= chunk.getSectionsCount()) {
-					throw new DecoderException("Microvoxel geometry section outside the client dimension");
+					continue;
 				}
 				((TerrainSection) chunk.getSection(i)).microvoxel$replace(section.geometry());
 			}

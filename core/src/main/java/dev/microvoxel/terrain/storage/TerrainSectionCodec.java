@@ -49,10 +49,33 @@ public final class TerrainSectionCodec {
 		}
 		if (section.size() >= V5_COMPRESS_MIN_BLOCKS) {
 			byte[] v5 = encodeV5(section);
-			byte[] legacy = encodeLegacy(section);
-			return v5.length < legacy.length ? v5 : legacy;
+			if (v5.length < legacyEncodedLength(section)) {
+				return v5;
+			}
 		}
 		return encodeLegacy(section);
+	}
+
+	/**
+	 * Computes the exact byte length {@link #encodeLegacy(TerrainSectionSnapshot)} produces for any non-fine section
+	 * without allocating or serializing the legacy payload.
+	 */
+	static int legacyEncodedLength(TerrainSectionSnapshot section) {
+		int size = section.size();
+		boolean dense = size * 10 >= 4096 * Long.BYTES;
+		int length = 12 + (dense ? 4096 * Long.BYTES : size * 10);
+		int hybrids = section.hybridCount();
+		if (hybrids != 0) {
+			length += 1 + 2 + hybrids * HYBRID_BYTES;
+		}
+		RockBody[] bodies = section.bodies();
+		if (bodies.length != 0) {
+			length += 2;
+			for (RockBody body : bodies) {
+				length += 3 * Double.BYTES + 2 + body.planeCount() * 4 * Float.BYTES;
+			}
+		}
+		return length;
 	}
 
 	/** Explicitly encodes a section using Codec v5 (SOA Heightfield-8 + Full-8 Y-XOR + LZ4). */
@@ -190,7 +213,7 @@ public final class TerrainSectionCodec {
 		}
 	}
 
-	private static byte[] encodeLegacy(TerrainSectionSnapshot section) {
+	static byte[] encodeLegacy(TerrainSectionSnapshot section) {
 		boolean dense = section.size() * 10 >= 4096 * Long.BYTES;
 		RockBody[] bodies = section.bodies();
 		int hybrids = section.hybridCount(), fines = section.fineCount();

@@ -42,4 +42,21 @@ class TerrainChunkPayloadTest {
 			assertThrows(DecoderException.class, () -> TerrainChunkPayload.CODEC.decode(buffer));
 		} finally { buffer.release(); }
 	}
+
+	@Test void preEncodedSectionBytesAreReusedWithoutReencoding() {
+		var snapshot = TerrainSectionSnapshot.EMPTY.with(3, 0x00FF_00FFL).withRevision(11);
+		byte[] encoded = dev.microvoxel.terrain.storage.TerrainSectionCodec.encode(snapshot);
+		var section = new TerrainChunkPayload.Section(2, snapshot, encoded);
+		assertSame(encoded, section.encoded());
+		var buffer = new FriendlyByteBuf(Unpooled.buffer());
+		try {
+			var packet = new TerrainChunkPayload(ResourceLocation.parse("minecraft:overworld"), new ChunkPos(1, -2), List.of(section));
+			TerrainChunkPayload.CODEC.encode(buffer, packet);
+			var decoded = TerrainChunkPayload.CODEC.decode(buffer);
+			assertEquals(1, decoded.sections().size());
+			assertEquals(2, decoded.sections().getFirst().y());
+			assertEquals(0x00FF_00FFL, decoded.sections().getFirst().geometry().mask(3));
+			assertEquals(0, buffer.readableBytes());
+		} finally { buffer.release(); }
+	}
 }

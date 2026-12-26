@@ -41,7 +41,12 @@ public class SectionUpdatePacketMixin implements TerrainPacketGeometry, TerrainS
 			short local = this.positions[i];
 			int index = TerrainSectionSnapshot.index(SectionPos.sectionRelativeX(local), SectionPos.sectionRelativeY(local), SectionPos.sectionRelativeZ(local));
 			boolean carrier = states[i].getBlock() instanceof TerrainCarrierBlock;
-			changes.add(new TerrainUpdatePayload.Change(index, states[i], carrier ? snapshot.mask(index) : 0, carrier ? snapshot.fine(index) : null));
+			changes.add(new TerrainUpdatePayload.Change(
+					index,
+					states[i],
+					carrier ? snapshot.mask(index) : 0,
+					carrier ? snapshot.fine(index) : null,
+					carrier ? snapshot.hybrid(index) : null));
 		}
 		microvoxel$changes = List.copyOf(changes);
 	}

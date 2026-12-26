@@ -26,6 +26,7 @@ public class BlockUpdatePacketMixin implements TerrainPacketGeometry {
 	@Shadow @Final private BlockState blockState;
 	@Unique private Long microvoxel$geometry;
 	@Unique private dev.microvoxel.terrain.storage.TerrainFine microvoxel$fine;
+	@Unique private dev.microvoxel.terrain.storage.TerrainHybrid microvoxel$hybrid;
 	@Unique private TerrainUpdatePayload microvoxel$payload;
 
 	@Inject(method = "<init>(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)V", at = @At("RETURN"))
@@ -33,6 +34,7 @@ public class BlockUpdatePacketMixin implements TerrainPacketGeometry {
 		if (blockState.getBlock() instanceof TerrainCarrierBlock) {
 			microvoxel$geometry = TerrainStorage.mask(view, pos);
 			microvoxel$fine = TerrainStorage.fine(view, pos);
+			microvoxel$hybrid = TerrainStorage.hybrid(view, pos);
 		}
 	}
 
@@ -50,8 +52,9 @@ public class BlockUpdatePacketMixin implements TerrainPacketGeometry {
 			if (level.getBlockState(pos) != blockState) throw new IllegalStateException("A stale state-only carrier packet needs an explicit geometry snapshot");
 			microvoxel$geometry = TerrainStorage.mask(level, pos);
 			microvoxel$fine = TerrainStorage.fine(level, pos);
+			microvoxel$hybrid = TerrainStorage.hybrid(level, pos);
 		}
 		return microvoxel$payload = new TerrainUpdatePayload(level.dimension().location(), SectionPos.of(pos), List.of(new TerrainUpdatePayload.Change(
-				TerrainSectionSnapshot.index(pos.getX(), pos.getY(), pos.getZ()), blockState, microvoxel$geometry, microvoxel$fine)));
+				TerrainSectionSnapshot.index(pos.getX(), pos.getY(), pos.getZ()), blockState, microvoxel$geometry, microvoxel$fine, microvoxel$hybrid)));
 	}
 }

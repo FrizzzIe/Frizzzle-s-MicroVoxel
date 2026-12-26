@@ -155,4 +155,29 @@ class TerrainSectionCodecTest {
 		assertThrows(IllegalArgumentException.class, () -> builder.set(4096, 1));
 		assertThrows(IllegalArgumentException.class, () -> builder.mask(-1));
 	}
+
+	@Test
+	void legacyEncodedLengthMatchesActualEncodedBytesAcrossLayouts() {
+		Random random = new Random(1337);
+		for (int size : new int[] { 0, 1, 31, 32, 100, 3276, 3277, 4096 }) {
+			var builder = new TerrainSectionSnapshot.Builder();
+			for (int i = 0; i < size; i++) {
+				builder.set(i, i == 0 ? -1L : (random.nextLong() | 1L));
+			}
+			var plain = builder.build();
+			assertEquals(TerrainSectionCodec.encodeLegacy(plain).length, TerrainSectionCodec.legacyEncodedLength(plain),
+					"Plain legacy length mismatch for size=" + size);
+
+			if (size > 0) {
+				var withHybrid = plain.withHybrid(0, new TerrainHybrid(0x0000_0000_0000_FFFFL, 2));
+				assertEquals(TerrainSectionCodec.encodeLegacy(withHybrid).length, TerrainSectionCodec.legacyEncodedLength(withHybrid),
+						"Hybrid legacy length mismatch for size=" + size);
+				var body = new dev.microvoxel.terrain.rock.RockBody(4.5, 4.5, 4.5,
+						new float[] { 1, 0, 0, 1, -1, 0, 0, 1, 0, 1, 0, 1, 0, -1, 0, 1, 0, 0, 1, 1, 0, 0, -1, 1 }, 1);
+				var withBody = withHybrid.withBodies(new dev.microvoxel.terrain.rock.RockBody[] { body });
+				assertEquals(TerrainSectionCodec.encodeLegacy(withBody).length, TerrainSectionCodec.legacyEncodedLength(withBody),
+						"Hybrid+body legacy length mismatch for size=" + size);
+			}
+		}
+	}
 }

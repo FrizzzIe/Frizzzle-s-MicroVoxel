@@ -3,6 +3,7 @@ package dev.microvoxel.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.microvoxel.terrain.block.TerrainCarrierBlock;
+import dev.microvoxel.terrain.geometry.QuarterMask;
 import dev.microvoxel.client.net.TerrainClientUpdates;
 import dev.microvoxel.client.net.TerrainPrediction;
 import dev.microvoxel.terrain.storage.TerrainStorage;
@@ -39,9 +40,12 @@ public class ClientLevelMixin implements TerrainClientUpdates {
 	@WrapMethod(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z")
 	private boolean microvoxel$retainBeforePrediction(BlockPos pos, BlockState state, int flags, int depth, Operation<Boolean> original) {
 		boolean predicting = blockStatePredictionHandler.isPredicting();
-		long mask = predicting ? TerrainStorage.mask((ClientLevel) (Object) this, pos) : 0;
+		ClientLevel level = (ClientLevel) (Object) this;
+		long mask = predicting ? TerrainStorage.mask(level, pos) : 0L;
+		dev.microvoxel.terrain.storage.TerrainFine fine = predicting && mask != 0L ? TerrainStorage.fine(level, pos) : null;
+		dev.microvoxel.terrain.storage.TerrainHybrid hybrid = predicting && mask != 0L ? TerrainStorage.hybrid(level, pos) : null;
 		boolean changed = original.call(pos, state, flags, depth);
-		if (predicting && changed) ((TerrainPrediction) blockStatePredictionHandler).microvoxel$retainGeometry(pos, mask);
+		if (predicting && changed) ((TerrainPrediction) blockStatePredictionHandler).microvoxel$retainGeometry(pos, mask, fine, hybrid);
 		return changed;
 	}
 
@@ -49,32 +53,40 @@ public class ClientLevelMixin implements TerrainClientUpdates {
 	private void microvoxel$ordinaryUpdate(BlockPos pos, BlockState state, int flags, Operation<Void> original) {
 		if (state.getBlock() instanceof TerrainCarrierBlock) throw new DecoderException("Carrier update arrived without paired Microvoxel geometry");
 		original.call(pos, state, flags);
-		((TerrainPrediction) blockStatePredictionHandler).microvoxel$updateGeometry(pos, 0);
+		((TerrainPrediction) blockStatePredictionHandler).microvoxel$updateGeometry(pos, 0L, null, null);
 	}
 
 	@Override
 	public void microvoxel$verifiedUpdate(BlockPos pos, BlockState state, long mask,
-			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainFine fine, int flags) {
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainFine fine,
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainHybrid hybrid, int flags) {
 		if (blockStatePredictionHandler.updateKnownServerState(pos, state)) {
-			((TerrainPrediction) blockStatePredictionHandler).microvoxel$updateGeometry(pos, mask);
+			((TerrainPrediction) blockStatePredictionHandler).microvoxel$updateGeometry(pos, mask, fine, hybrid);
 			return;
 		}
 		ClientLevel level = (ClientLevel) (Object) this;
 		long previous = TerrainStorage.mask(level, pos);
 		dev.microvoxel.terrain.storage.TerrainFine prevFine = TerrainStorage.fine(level, pos);
-		if (!microvoxel$publish(pos, state, mask, fine)) return;
+		dev.microvoxel.terrain.storage.TerrainHybrid prevHybrid = TerrainStorage.hybrid(level, pos);
+		if (!microvoxel$publish(pos, state, mask, fine, hybrid)) return;
 		level.setBlock(pos, state, flags);
-		if (previous != mask || !java.util.Objects.equals(prevFine, fine)) microvoxel$geometryChanged(pos, state, flags);
+		if (TerrainClientUpdates.geometryChanged(previous, prevFine, prevHybrid, mask, fine, hybrid)) {
+			microvoxel$geometryChanged(pos, state, flags);
+		}
 	}
 
 	@Override
-	public void microvoxel$syncPrediction(BlockPos pos, BlockState state, long mask, Vec3 playerPos) {
+	public void microvoxel$syncPrediction(BlockPos pos, BlockState state, long mask,
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainFine fine,
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainHybrid hybrid, Vec3 playerPos) {
 		ClientLevel level = (ClientLevel) (Object) this;
 		long previous = TerrainStorage.mask(level, pos);
+		dev.microvoxel.terrain.storage.TerrainFine prevFine = TerrainStorage.fine(level, pos);
+		dev.microvoxel.terrain.storage.TerrainHybrid prevHybrid = TerrainStorage.hybrid(level, pos);
 		boolean sameState = level.getBlockState(pos) == state;
-		if (!microvoxel$publish(pos, state, mask, null)) return;
+		if (!microvoxel$publish(pos, state, mask, fine, hybrid)) return;
 		level.syncBlockState(pos, state, playerPos);
-		if (previous != mask) {
+		if (TerrainClientUpdates.geometryChanged(previous, prevFine, prevHybrid, mask, fine, hybrid)) {
 			microvoxel$geometryChanged(pos, state, 19);
 			var player = Minecraft.getInstance().player;
 			//? if >=1.21.5 {
@@ -87,15 +99,21 @@ if (sameState && player != null && player.level() == level && player.isColliding
 
 	@Unique
 	private boolean microvoxel$publish(BlockPos pos, BlockState state, long mask,
-			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainFine fine) {
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainFine fine,
+			@org.jetbrains.annotations.Nullable dev.microvoxel.terrain.storage.TerrainHybrid hybrid) {
 		ClientLevel level = (ClientLevel) (Object) this;
-		if ((state.getBlock() instanceof TerrainCarrierBlock) != (mask != 0) || mask == -1L) throw new DecoderException("Invalid predicted terrain geometry");
+		boolean isCarrier = state.getBlock() instanceof TerrainCarrierBlock;
+		if (isCarrier && mask == 0L) {
+			mask = QuarterMask.FULL;
+		}
+		if (isCarrier != (mask != 0L)) throw new DecoderException("Invalid predicted terrain geometry");
 		if (level.isOutsideBuildHeight(pos)) return false;
 		var chunk = level.getChunkSource().getChunk(pos.getX() >> 4, pos.getZ() >> 4, false);
 		if (chunk == null) return false;
 		TerrainStorage.set(chunk, pos.getX(), pos.getY(), pos.getZ(), mask);
 		if (mask != 0L) {
 			TerrainStorage.setFine(chunk, pos.getX(), pos.getY(), pos.getZ(), fine);
+			TerrainStorage.setHybrid(chunk, pos.getX(), pos.getY(), pos.getZ(), hybrid);
 		}
 		return true;
 	}

@@ -8,6 +8,7 @@ import dev.microvoxel.Microvoxel;
 import dev.microvoxel.terrain.block.TerrainCarrierBlock;
 import dev.microvoxel.terrain.geometry.QuarterMask;
 import dev.microvoxel.terrain.storage.TerrainFine;
+import dev.microvoxel.terrain.storage.TerrainHybrid;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -21,20 +22,36 @@ import org.jetbrains.annotations.Nullable;
 
 /** One authoritative section update: palette values and position-owned 1/4 or 1/8 geometry travel together. */
 public record TerrainUpdatePayload(ResourceLocation dimension, SectionPos section, List<Change> changes) implements CustomPacketPayload {
-	public static final Type<TerrainUpdatePayload> TYPE = new Type<>(Microvoxel.id("terrain_update_v1"));
+	public static final Type<TerrainUpdatePayload> TYPE = new Type<>(Microvoxel.id("terrain_update_v2"));
 	public static final StreamCodec<FriendlyByteBuf, TerrainUpdatePayload> CODEC = StreamCodec.of(TerrainUpdatePayload::write, TerrainUpdatePayload::read);
 
-	public record Change(int index, BlockState state, long mask, @Nullable TerrainFine fine) {
+	public record Change(int index, BlockState state, long mask, @Nullable TerrainFine fine, @Nullable TerrainHybrid hybrid) {
 		public Change(int index, BlockState state, long mask) {
-			this(index, state, mask, null);
+			this(index, state, mask, null, null);
+		}
+
+		public Change(int index, BlockState state, long mask, @Nullable TerrainFine fine) {
+			this(index, state, mask, fine, null);
 		}
 
 		public Change {
-			if (index < 0 || index >= 4096 || state == null || (state.getBlock() instanceof TerrainCarrierBlock) != (mask != 0) || mask == QuarterMask.FULL) {
+			if (index < 0 || index >= 4096 || state == null) {
+				throw new IllegalArgumentException("Invalid terrain update cell");
+			}
+			boolean isCarrier = state.getBlock() instanceof TerrainCarrierBlock;
+			if (isCarrier) {
+				// Default whole-block TerrainCarrierBlock without a sidecar record normalizes to full occupancy.
+				if (mask == 0L) {
+					mask = QuarterMask.FULL;
+				}
+			} else if (mask != 0L || fine != null || hybrid != null) {
 				throw new IllegalArgumentException("Invalid terrain update cell");
 			}
 			if (fine != null && !fine.fits(mask)) {
 				throw new IllegalArgumentException("Fine geometry does not fit terrain update mask");
+			}
+			if (hybrid != null && !TerrainHybrid.fits(mask, hybrid.cells())) {
+				throw new IllegalArgumentException("Hybrid geometry does not fit terrain update mask");
 			}
 		}
 	}
@@ -86,6 +103,14 @@ public record TerrainUpdatePayload(ResourceLocation dimension, SectionPos sectio
 						prev = layer;
 					}
 				}
+				TerrainHybrid hybrid = change.hybrid;
+				if (hybrid == null) {
+					buffer.writeBoolean(false);
+				} else {
+					buffer.writeBoolean(true);
+					buffer.writeLong(hybrid.cells());
+					buffer.writeByte(hybrid.material());
+				}
 			}
 		}
 	}
@@ -114,13 +139,19 @@ public record TerrainUpdatePayload(ResourceLocation dimension, SectionPos sectio
 						}
 						fine = TerrainFine.of(layers);
 					}
-					changes.add(new Change(index, state, mask, fine));
+					TerrainHybrid hybrid = null;
+					if (buffer.readBoolean()) {
+						long hybridCells = buffer.readLong();
+						int hybridMaterial = buffer.readUnsignedByte();
+						hybrid = new TerrainHybrid(hybridCells, hybridMaterial);
+					}
+					changes.add(new Change(index, state, mask, fine, hybrid));
 				} else {
-					changes.add(new Change(index, state, 0, null));
+					changes.add(new Change(index, state, 0, null, null));
 				}
 			}
 			return new TerrainUpdatePayload(dimension, section, changes);
-		} catch (IllegalArgumentException invalid) {
+		} catch (IllegalArgumentException | IndexOutOfBoundsException invalid) {
 			throw new DecoderException("Invalid terrain update", invalid);
 		}
 	}
