@@ -12,11 +12,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Quarter terrain that no light reaches is drawn as whole blocks where it is far from the camera, which is most
@@ -77,27 +79,96 @@ public final class DarkTerrain {
 	private static volatile boolean lod;
 	/** Whether Sodium's zero-rebuild multi-tier VBO handles half-resolution LOD switching without section rebuilds. */
 	private static volatile boolean zeroRebuildHalfLod;
+	/** Immutable snapshot of all camera/settings/chunk-presence state shared atomically with worker meshing threads. */
+	private record State(
+			@Nullable Vec3 camera,
+			boolean sky,
+			int near,
+			int edge,
+			int half,
+			int halfPercent,
+			int distant,
+			int far,
+			int forgotten,
+			@Nullable ChunkGrid chunks) {
+		static final State INITIAL = new State(
+				null,
+				false,
+				MicrovoxelConfig.view().detailDistance() << 4,
+				0,
+				0,
+				ViewSettings.DEFAULT.fullDetailPercent(),
+				0,
+				0,
+				0,
+				null);
+	}
+
+	/**
+	 * Immutable bitset of loaded chunk columns captured on the client main thread so background Sodium meshing
+	 * threads never call {@link ClientLevel#hasChunk(int, int)} off-thread.
+	 */
+	static final class ChunkGrid {
+		private final int minX, minZ, size;
+		private final long[] loaded;
+
+		ChunkGrid(int minX, int minZ, int size, long[] loaded) {
+			this.minX = minX;
+			this.minZ = minZ;
+			this.size = size;
+			this.loaded = loaded;
+		}
+
+		static ChunkGrid capture(ClientLevel level, int centerX, int centerZ, int radius) {
+			int r = Math.max(0, radius);
+			int size = r * 2 + 1;
+			int minX = centerX - r;
+			int minZ = centerZ - r;
+			long[] bits = new long[(size * size + 63) >>> 6];
+			for (int dz = 0; dz < size; dz++) {
+				int cz = minZ + dz;
+				int row = dz * size;
+				for (int dx = 0; dx < size; dx++) {
+					if (level.hasChunk(minX + dx, cz)) {
+						int idx = row + dx;
+						bits[idx >>> 6] |= 1L << (idx & 63);
+					}
+				}
+			}
+			return new ChunkGrid(minX, minZ, size, bits);
+		}
+
+		boolean hasChunk(int cx, int cz) {
+			int dx = cx - minX;
+			int dz = cz - minZ;
+			if (dx < 0 || dz < 0 || dx >= size || dz >= size) {
+				return false;
+			}
+			int idx = dz * size + dx;
+			return (loaded[idx >>> 6] & (1L << (idx & 63))) != 0L;
+		}
+
+		boolean arriving(double distance, int sectionX, int sectionZ) {
+			if (distance <= ARRIVING * ARRIVING) {
+				return false;
+			}
+			for (int z = -UNLOADED; z <= UNLOADED; z++) {
+				for (int x = -UNLOADED; x <= UNLOADED; x++) {
+					if (!hasChunk(sectionX + x, sectionZ + z)) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+	}
+
 	/** How the quarter terrain of a section was built, for the sections that have any. */
 	private static final Map<Long, Byte> SECTIONS = new ConcurrentHashMap<>();
-	/** Where the camera is, for those that build to go by. Null where there is no world. */
-	private static volatile Vec3 camera;
-	/** Whether the world has a sky, which is not to be asked of the light of one that has none. */
-	private static volatile boolean sky;
-	/** Within this many blocks of the camera all is drawn as it is, however dark. Nothing is whole if it is 0. */
-	private static volatile int near = MicrovoxelConfig.view().detailDistance() << 4;
-	/** How many blocks of the edge of what the game draws are whole. None are if it is 0. */
-	private static volatile int edge;
-	/** From how many blocks of the camera on quarter terrain is drawn at half its resolution. None is if it is 0. */
-	private static volatile int half;
-	/** Configured full-detail percentage corresponding to {@link #half}. */
-	private static volatile int halfPercent = ViewSettings.DEFAULT.fullDetailPercent();
-	/** From how many blocks of the camera on all quarter terrain is whole. None is if it is 0. */
-	private static volatile int distant;
-	/** How many blocks away the game draws to. */
-	private static volatile int far;
-	/** How many times what was known of the sections was let go, for what was being built then not to be kept. */
-	private static volatile int forgotten;
-	private static volatile ClientLevel level;
+	/** Single atomic state snapshot published on the client main thread and read by section-building workers. */
+	private static volatile State state = State.INITIAL;
+	/** Main-thread-only tracked world reference and tick counter. */
+	private static ClientLevel trackedLevel;
 	private static int ticks;
 
 	private DarkTerrain() {
@@ -210,36 +281,35 @@ public final class DarkTerrain {
 		int wholes = view.wholeDistance() << 4;
 		// The game builds all anew of itself when how far it draws is changed, and what is built too soon by
 		// the old distance is found here as any other that is to be built again.
-		int far = DarkTerrain.far = renderDistance << 4;
-		if (minecraft.level != level || detail != near || ring != edge || pct != halfPercent || wholes != distant) {
-			boolean drawn = minecraft.level == level && level != null;
-			level = minecraft.level;
-			near = detail;
-			edge = ring;
-			halfPercent = pct;
-			half = halves;
-			distant = wholes;
-			forgotten = forgotten + 1;
+		int farBlocks = renderDistance << 4;
+		State prev = DarkTerrain.state;
+		int nextForgotten = prev.forgotten();
+		if (minecraft.level != trackedLevel || detail != prev.near() || ring != prev.edge() || pct != prev.halfPercent() || wholes != prev.distant()) {
+			boolean drawn = minecraft.level == trackedLevel && trackedLevel != null;
+			trackedLevel = minecraft.level;
+			nextForgotten = prev.forgotten() + 1;
 			SECTIONS.clear();
 			if (drawn) {
 				// Another distance in the world that is drawn, which is all to be built by it.
 				minecraft.levelRenderer.allChanged();
 			}
-		} else {
-			half = halves;
 		}
 		if (detail <= 0 && ring <= 0 && halves <= 0 && wholes <= 0) {
+			DarkTerrain.state = new State(null, false, detail, ring, halves, pct, wholes, farBlocks, nextForgotten, null);
 			return;
 		}
 		Entity viewer = minecraft.getCameraEntity() != null ? minecraft.getCameraEntity() : minecraft.player;
-		ClientLevel level = DarkTerrain.level;
-		if (level == null || viewer == null) {
-			camera = null;
+		ClientLevel currentLevel = trackedLevel;
+		if (currentLevel == null || viewer == null) {
+			DarkTerrain.state = new State(null, false, detail, ring, halves, pct, wholes, farBlocks, nextForgotten, null);
 			return;
 		}
-		sky = level.dimensionType().hasSkyLight();
+		boolean hasSky = currentLevel.dimensionType().hasSkyLight();
 		Vec3 at = viewer.getEyePosition();
-		camera = at;
+		ChunkGrid chunks = ring > 0
+				? ChunkGrid.capture(currentLevel, Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4, renderDistance + UNLOADED + 1)
+				: null;
+		DarkTerrain.state = new State(at, hasSky, detail, ring, halves, pct, wholes, farBlocks, nextForgotten, chunks);
 		if (++ticks % LOOK != 0) {
 			return;
 		}
@@ -252,7 +322,7 @@ public final class DarkTerrain {
 			long position = section.getKey();
 			byte built = section.getValue();
 			int x = SectionPos.x(position), y = SectionPos.y(position), z = SectionPos.z(position);
-			if (!level.hasChunk(x, z)) {
+			if (!currentLevel.hasChunk(x, z)) {
 				// What was drawn of it has gone with it, and it is told of anew when it is built again.
 				SECTIONS.remove(position, built);
 				continue;
@@ -260,9 +330,9 @@ public final class DarkTerrain {
 			double distance = distance(at.x, at.y, at.z, x, y, z);
 			boolean outer = (built & EDGE) != 0, whole = (built & WHOLE) != 0, stale, urgent;
 			boolean away = (built & DISTANT) != 0, halved = (built & HALF) != 0;
-			if (ring > 0 && arriving(level, distance, x, z)) {
+			if (ring > 0 && arriving(currentLevel, distance, x, z)) {
 				stale = urgent = !outer;
-			} else if (stale(beside(at.x, at.y, at.z, x, y, z), outer, far, ring)) {
+			} else if (stale(beside(at.x, at.y, at.z, x, y, z), outer, farBlocks, ring)) {
 				stale = urgent = true;
 			} else if (outer) {
 				// One of the edge was not looked through for what is dark, and is built again when it is no more one.
@@ -296,20 +366,21 @@ public final class DarkTerrain {
 		private boolean building, detail, outer, ring, far, halved, whole, sky, found, quarter;
 
 		public void begin(int sectionX, int sectionY, int sectionZ) {
-			// Before the distances, which are changed before it is.
-			forgotten = DarkTerrain.forgotten;
-			int near = DarkTerrain.near, edge = DarkTerrain.edge, half = DarkTerrain.half, distant = DarkTerrain.distant;
-			Vec3 camera = DarkTerrain.camera;
-			ClientLevel level = DarkTerrain.level;
+			// Single atomic read of the immutable camera/settings/chunk-grid snapshot.
+			State snapshot = DarkTerrain.state;
+			forgotten = snapshot.forgotten();
+			int near = snapshot.near(), edge = snapshot.edge(), half = snapshot.half(), distant = snapshot.distant();
+			Vec3 camera = snapshot.camera();
 			boolean halfRebuild = !zeroRebuildHalfLod && half > 0;
-			building = (near > 0 || edge > 0 || halfRebuild || distant > 0) && camera != null && level != null;
+			building = (near > 0 || edge > 0 || halfRebuild || distant > 0) && camera != null;
 			if (!building) {
 				return;
 			}
 			position = SectionPos.asLong(sectionX, sectionY, sectionZ);
 			double distance = distance(camera.x, camera.y, camera.z, sectionX, sectionY, sectionZ);
-			ring = edge > 0 && (DarkTerrain.edge(beside(camera.x, camera.y, camera.z, sectionX, sectionY, sectionZ), DarkTerrain.far, edge)
-					|| arriving(level, distance, sectionX, sectionZ));
+			ChunkGrid chunks = snapshot.chunks();
+			ring = edge > 0 && (DarkTerrain.edge(beside(camera.x, camera.y, camera.z, sectionX, sectionY, sectionZ), snapshot.far(), edge)
+					|| (chunks != null && chunks.arriving(distance, sectionX, sectionZ)));
 			far = DarkTerrain.whole(distance, distant);
 			outer = ring || far;
 			halved = !outer && halfRebuild && DarkTerrain.whole(distance, half);
@@ -321,7 +392,7 @@ public final class DarkTerrain {
 			Arrays.fill(known, 0);
 			Arrays.fill(dark, 0);
 			whole = DarkTerrain.whole(distance, near);
-			sky = DarkTerrain.sky;
+			sky = snapshot.sky();
 		}
 
 		/**
@@ -402,7 +473,7 @@ public final class DarkTerrain {
 				return;
 			}
 			building = false;
-			if (forgotten != DarkTerrain.forgotten) {
+			if (forgotten != DarkTerrain.state.forgotten()) {
 				// Built by what no longer holds, and built again for that.
 				return;
 			}

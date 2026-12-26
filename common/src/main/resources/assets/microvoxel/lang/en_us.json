@@ -118,7 +118,7 @@
   "gamerule.microvoxel.impact_terrain": "Microvoxel impact terrain destruction",
   "gamerule.microvoxel.impact_terrain.description": "Whether weapon impacts and explosions carve quarter-block craters into microvoxel terrain.",
 
-  "microvoxel.disconnect.protocol_required": "This server requires Frizzzle's MicroVoxel (terrain_chunk_v1 and terrain_update_v1) on the client.",
+  "microvoxel.disconnect.protocol_required": "This server requires Frizzzle's MicroVoxel (terrain_chunk_v1 and terrain_update_v2) on the client.",
 
   "microvoxel.command.rockfall.no_target": "Look at a rock face within 32 blocks.",
   "microvoxel.command.rockfall.invalid_direction": "Direction must be north, south, east, west, or up.",

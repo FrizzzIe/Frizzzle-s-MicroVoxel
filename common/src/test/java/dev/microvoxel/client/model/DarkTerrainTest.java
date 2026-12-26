@@ -109,4 +109,26 @@ class DarkTerrainTest {
 			DarkTerrain.lod(prev);
 		}
 	}
+
+	@Test
+	void chunkGridSnapshotEvaluatesArrivingWithoutTouchingClientLevel() {
+		int size = 11; // covers [-5..5] x [-5..5]
+		long[] bits = new long[(size * size + 63) >>> 6];
+		for (int i = 0; i < size * size; i++) {
+			bits[i >>> 6] |= 1L << (i & 63);
+		}
+		DarkTerrain.ChunkGrid full = new DarkTerrain.ChunkGrid(-5, -5, size, bits.clone());
+		assertTrue(full.hasChunk(0, 0));
+		assertFalse(full.hasChunk(6, 0));
+		// Fully surrounded 5x5 neighborhood around (0, 0) -> not arriving even past ARRIVING distance.
+		assertFalse(full.arriving(square(DarkTerrain.ARRIVING + 32), 0, 0));
+		// Within ARRIVING distance -> never considered arriving even if missing chunks.
+		int missingIdx = (0 - (-5)) * size + (2 - (-5)); // chunk (2, 0)
+		bits[missingIdx >>> 6] &= ~(1L << (missingIdx & 63));
+		DarkTerrain.ChunkGrid withHole = new DarkTerrain.ChunkGrid(-5, -5, size, bits);
+		assertFalse(withHole.arriving(square(DarkTerrain.ARRIVING), 0, 0));
+		assertTrue(withHole.arriving(square(DarkTerrain.ARRIVING + 1), 0, 0));
+		// Farther than 2 chunks from the hole (e.g. (-2, 0)) -> still fully surrounded in 5x5.
+		assertFalse(withHole.arriving(square(DarkTerrain.ARRIVING + 32), -2, 0));
+	}
 }

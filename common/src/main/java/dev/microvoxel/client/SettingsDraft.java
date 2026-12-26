@@ -7,7 +7,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 import dev.microvoxel.client.model.DarkTerrain;
 import dev.microvoxel.config.TerrainSettings;
@@ -92,38 +97,64 @@ final class SettingsDraft {
 
 	enum OptionId {
 		// Terrain
-		ENABLED("enabled", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		SUPER_SMOOTH("superSmooth", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
+		ENABLED("enabled", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, false, null,
+				d -> d.enabled, (d, v) -> d.enabled = v, (t, v) -> t.enabled()),
+		SUPER_SMOOTH("superSmooth", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, false, null,
+				d -> d.superSmooth, (d, v) -> d.superSmooth = v, (t, v) -> t.superSmooth()),
 		STEP_WIDTH("stepWidth", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, ControlKind.STEP_WIDTH, true, null),
-		TELLUS("tellus", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
+		TELLUS("tellus", Category.TERRAIN, Section.CORE, Scope.NEW_CHUNKS, false, null,
+				d -> d.tellus, (d, v) -> d.tellus = v, (t, v) -> t.tellus()),
 
-		EROSION("erosion", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		CLIFFS("cliffs", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		CAVES("caves", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		NETHER("nether", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
+		EROSION("erosion", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, false, null,
+				d -> d.erosion, (d, v) -> d.erosion = v, (t, v) -> t.erosion()),
+		CLIFFS("cliffs", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, false, null,
+				d -> d.cliffs, (d, v) -> d.cliffs = v, (t, v) -> t.cliffs()),
+		CAVES("caves", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, false, null,
+				d -> d.caves, (d, v) -> d.caves = v, (t, v) -> t.caves()),
+		NETHER("nether", Category.TERRAIN, Section.LANDFORMS, Scope.NEW_CHUNKS, false, null,
+				d -> d.nether, (d, v) -> d.nether = v, (t, v) -> t.nether()),
 
 		// Features
-		BIOME_DETAILS("biomeDetails", Category.FEATURES, Section.SURFACES, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		HYBRIDS("hybrids", Category.FEATURES, Section.SURFACES, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
+		BIOME_DETAILS("biomeDetails", Category.FEATURES, Section.SURFACES, Scope.NEW_CHUNKS, false, null,
+				d -> d.biomeDetails, (d, v) -> d.biomeDetails = v, (t, v) -> t.biomeDetails()),
+		HYBRIDS("hybrids", Category.FEATURES, Section.SURFACES, Scope.NEW_CHUNKS, false, null,
+				d -> d.hybrids, (d, v) -> d.hybrids = v, (t, v) -> t.hybrids()),
 
-		TREES("trees", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		FINE_LEAVES("fineLeaves", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, ControlKind.TOGGLE, true, null),
-		CORALS("corals", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
-		FINE_CORALS("fineCorals", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, ControlKind.TOGGLE, true, null),
+		TREES("trees", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, false, null,
+				d -> d.trees, (d, v) -> d.trees = v, (t, v) -> t.trees()),
+		FINE_LEAVES("fineLeaves", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, true, null,
+				d -> d.fineLeaves, (d, v) -> d.fineLeaves = v, (t, v) -> t.fineLeaves()),
+		CORALS("corals", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, false, null,
+				d -> d.corals, (d, v) -> d.corals = v, (t, v) -> t.corals()),
+		FINE_CORALS("fineCorals", Category.FEATURES, Section.FLORA, Scope.NEW_CHUNKS, true, null,
+				d -> d.fineCorals, (d, v) -> d.fineCorals = v, (t, v) -> t.fineCorals()),
 
-		DRIPSTONE("dripstone", Category.FEATURES, Section.CAVE_FEATURES, Scope.NEW_CHUNKS, ControlKind.TOGGLE, false, null),
+		DRIPSTONE("dripstone", Category.FEATURES, Section.CAVE_FEATURES, Scope.NEW_CHUNKS, false, null,
+				d -> d.dripstone, (d, v) -> d.dripstone = v, (t, v) -> t.dripstone()),
 
 		// Gameplay
-		SNOW("snow", Category.GAMEPLAY, Section.INTERACTION, Scope.EXISTING_WORLD, ControlKind.TOGGLE, false, null),
-		DEEP_SNOW("deepSnow", Category.GAMEPLAY, Section.INTERACTION, Scope.EXISTING_WORLD, ControlKind.TOGGLE, false, null),
+		SNOW("snow", Category.GAMEPLAY, Section.INTERACTION, Scope.EXISTING_WORLD, false, null,
+				d -> d.snow, (d, v) -> d.snow = v, (t, v) -> t.snow()),
+		DEEP_SNOW("deepSnow", Category.GAMEPLAY, Section.INTERACTION, Scope.EXISTING_WORLD, false, null,
+				d -> d.deepSnow, (d, v) -> d.deepSnow = v, (t, v) -> t.deepSnow()),
 
 		// Rendering
-		SMOOTH_SNOW("smoothSnow", Category.RENDERING, Section.VISUALS, Scope.IMMEDIATE, ControlKind.TOGGLE, false, null),
+		SMOOTH_SNOW("smoothSnow", Category.RENDERING, Section.VISUALS, Scope.IMMEDIATE, false, null,
+				d -> d.smoothSnow, (d, v) -> d.smoothSnow = v, (t, v) -> v.smoothSnow()),
 
-		FULL_DETAIL_PERCENT("fullDetailPercent", Category.RENDERING, Section.LOD, Scope.IMMEDIATE, ControlKind.FULL_DETAIL_PERCENT, false, "microvoxel.settings.req.sodium"),
-		LOD_EDGE("lodEdge", Category.RENDERING, Section.LOD, Scope.IMMEDIATE, ControlKind.LOD_EDGE, false, "microvoxel.settings.req.sodiumLod"),
+		FULL_DETAIL_PERCENT("fullDetailPercent", Category.RENDERING, Section.LOD, Scope.IMMEDIATE, ControlKind.FULL_DETAIL_PERCENT,
+				false, "microvoxel.settings.req.sodium",
+				d -> d.fullDetailPercent, (d, v) -> d.fullDetailPercent = v, ViewSettings::fullDetailPercent,
+				ViewSettings.MIN_FULL_DETAIL_PERCENT, ViewSettings.MAX_FULL_DETAIL_PERCENT, ViewSettings.FULL_DETAIL_STEP),
+		LOD_EDGE("lodEdge", Category.RENDERING, Section.LOD, Scope.IMMEDIATE, ControlKind.LOD_EDGE,
+				false, "microvoxel.settings.req.sodiumLod",
+				d -> d.lodEdge, (d, v) -> d.lodEdge = v, ViewSettings::lodEdge,
+				0, ViewSettings.WIDEST_EDGE, 1),
 
-		SIMPLE_SHADOWS("simpleShadows", Category.RENDERING, Section.SHADERS, Scope.IMMEDIATE, ControlKind.CHUNK_DISTANCE, false, "microvoxel.settings.req.sodiumIris");
+		SIMPLE_SHADOWS("simpleShadows", Category.RENDERING, Section.SHADERS, Scope.IMMEDIATE, ControlKind.CHUNK_DISTANCE,
+				false, "microvoxel.settings.req.sodiumIris",
+				d -> d.simpleShadows, (d, v) -> d.simpleShadows = v, ViewSettings::simpleShadows,
+				0, ViewSettings.WIDEST_DETAIL, 1);
 
 		final String key;
 		final Category category;
@@ -132,7 +163,59 @@ final class SettingsDraft {
 		final ControlKind kind;
 		final boolean indented;
 		final String requirementKey;
+		private final Predicate<SettingsDraft> boolGetter;
+		private final BiConsumer<SettingsDraft, Boolean> boolSetter;
+		private final BiPredicate<TerrainSettings, ViewSettings> boolFromSettings;
+		private final ToIntFunction<SettingsDraft> intGetter;
+		private final ObjIntConsumer<SettingsDraft> intSetter;
+		private final ToIntFunction<ViewSettings> intFromView;
+		private final int minInt, maxInt, intStep;
 
+		/** Boolean toggle option descriptor. */
+		OptionId(String key, Category category, Section section, Scope scope, boolean indented, String requirementKey,
+				Predicate<SettingsDraft> boolGetter, BiConsumer<SettingsDraft, Boolean> boolSetter,
+				BiPredicate<TerrainSettings, ViewSettings> boolFromSettings) {
+			this.key = key;
+			this.category = category;
+			this.section = section;
+			this.scope = scope;
+			this.kind = ControlKind.TOGGLE;
+			this.indented = indented;
+			this.requirementKey = requirementKey;
+			this.boolGetter = boolGetter;
+			this.boolSetter = boolSetter;
+			this.boolFromSettings = boolFromSettings;
+			this.intGetter = null;
+			this.intSetter = null;
+			this.intFromView = null;
+			this.minInt = 0;
+			this.maxInt = 0;
+			this.intStep = 1;
+		}
+
+		/** Int slider option descriptor. */
+		OptionId(String key, Category category, Section section, Scope scope, ControlKind kind, boolean indented, String requirementKey,
+				ToIntFunction<SettingsDraft> intGetter, ObjIntConsumer<SettingsDraft> intSetter,
+				ToIntFunction<ViewSettings> intFromView, int minInt, int maxInt, int intStep) {
+			this.key = key;
+			this.category = category;
+			this.section = section;
+			this.scope = scope;
+			this.kind = kind;
+			this.indented = indented;
+			this.requirementKey = requirementKey;
+			this.boolGetter = null;
+			this.boolSetter = null;
+			this.boolFromSettings = null;
+			this.intGetter = intGetter;
+			this.intSetter = intSetter;
+			this.intFromView = intFromView;
+			this.minInt = minInt;
+			this.maxInt = maxInt;
+			this.intStep = intStep;
+		}
+
+		/** Double slider option descriptor ({@link #STEP_WIDTH}). */
 		OptionId(String key, Category category, Section section, Scope scope, ControlKind kind, boolean indented, String requirementKey) {
 			this.key = key;
 			this.category = category;
@@ -141,6 +224,15 @@ final class SettingsDraft {
 			this.kind = kind;
 			this.indented = indented;
 			this.requirementKey = requirementKey;
+			this.boolGetter = null;
+			this.boolSetter = null;
+			this.boolFromSettings = null;
+			this.intGetter = null;
+			this.intSetter = null;
+			this.intFromView = null;
+			this.minInt = 0;
+			this.maxInt = 0;
+			this.intStep = 1;
 		}
 
 		String labelKey() {
@@ -321,49 +413,17 @@ final class SettingsDraft {
 	}
 
 	boolean getBoolean(OptionId id) {
-		return switch (id) {
-			case ENABLED -> enabled;
-			case SUPER_SMOOTH -> superSmooth;
-			case TELLUS -> tellus;
-			case EROSION -> erosion;
-			case CLIFFS -> cliffs;
-			case CAVES -> caves;
-			case NETHER -> nether;
-			case BIOME_DETAILS -> biomeDetails;
-			case HYBRIDS -> hybrids;
-			case TREES -> trees;
-			case FINE_LEAVES -> fineLeaves;
-			case CORALS -> corals;
-			case FINE_CORALS -> fineCorals;
-			case DRIPSTONE -> dripstone;
-			case SNOW -> snow;
-			case DEEP_SNOW -> deepSnow;
-			case SMOOTH_SNOW -> smoothSnow;
-			default -> throw new IllegalArgumentException("Not a boolean option: " + id);
-		};
+		if (id.boolGetter == null) {
+			throw new IllegalArgumentException("Not a boolean option: " + id);
+		}
+		return id.boolGetter.test(this);
 	}
 
 	void setBoolean(OptionId id, boolean value) {
-		switch (id) {
-			case ENABLED -> enabled = value;
-			case SUPER_SMOOTH -> superSmooth = value;
-			case TELLUS -> tellus = value;
-			case EROSION -> erosion = value;
-			case CLIFFS -> cliffs = value;
-			case CAVES -> caves = value;
-			case NETHER -> nether = value;
-			case BIOME_DETAILS -> biomeDetails = value;
-			case HYBRIDS -> hybrids = value;
-			case TREES -> trees = value;
-			case FINE_LEAVES -> fineLeaves = value;
-			case CORALS -> corals = value;
-			case FINE_CORALS -> fineCorals = value;
-			case DRIPSTONE -> dripstone = value;
-			case SNOW -> snow = value;
-			case DEEP_SNOW -> deepSnow = value;
-			case SMOOTH_SNOW -> smoothSnow = value;
-			default -> throw new IllegalArgumentException("Not a boolean option: " + id);
+		if (id.boolSetter == null) {
+			throw new IllegalArgumentException("Not a boolean option: " + id);
 		}
+		id.boolSetter.accept(this, value);
 	}
 
 	void toggle(OptionId id) {
@@ -375,21 +435,17 @@ final class SettingsDraft {
 	}
 
 	int getInt(OptionId id) {
-		return switch (id) {
-			case FULL_DETAIL_PERCENT -> fullDetailPercent;
-			case LOD_EDGE -> lodEdge;
-			case SIMPLE_SHADOWS -> simpleShadows;
-			default -> throw new IllegalArgumentException("Not an int slider option: " + id);
-		};
+		if (id.intGetter == null) {
+			throw new IllegalArgumentException("Not an int slider option: " + id);
+		}
+		return id.intGetter.applyAsInt(this);
 	}
 
 	void setInt(OptionId id, int value) {
-		switch (id) {
-			case FULL_DETAIL_PERCENT -> fullDetailPercent = Math.clamp(value, ViewSettings.MIN_FULL_DETAIL_PERCENT, ViewSettings.MAX_FULL_DETAIL_PERCENT);
-			case LOD_EDGE -> lodEdge = Math.clamp(value, 0, ViewSettings.WIDEST_EDGE);
-			case SIMPLE_SHADOWS -> simpleShadows = Math.clamp(value, 0, ViewSettings.WIDEST_DETAIL);
-			default -> throw new IllegalArgumentException("Not an int slider option: " + id);
+		if (id.intSetter == null) {
+			throw new IllegalArgumentException("Not an int slider option: " + id);
 		}
+		id.intSetter.accept(this, Math.clamp(value, id.minInt, id.maxInt));
 	}
 
 	void setStepWidth(double value) {
@@ -400,30 +456,27 @@ final class SettingsDraft {
 	}
 
 	double getNormalized(OptionId id) {
-		return switch (id) {
-			case STEP_WIDTH -> Math.clamp((stepWidth - NARROWEST_STEP) / (WIDEST_STEP - NARROWEST_STEP), 0.0, 1.0);
-			case FULL_DETAIL_PERCENT -> Math.clamp(
-					(fullDetailPercent - ViewSettings.MIN_FULL_DETAIL_PERCENT)
-							/ (double) (ViewSettings.MAX_FULL_DETAIL_PERCENT - ViewSettings.MIN_FULL_DETAIL_PERCENT),
-					0.0, 1.0);
-			case SIMPLE_SHADOWS -> simpleShadows / (double) ViewSettings.WIDEST_DETAIL;
-			case LOD_EDGE -> lodEdge / (double) ViewSettings.WIDEST_EDGE;
-			default -> getBoolean(id) ? 1.0 : 0.0;
-		};
+		if (id == OptionId.STEP_WIDTH) {
+			return Math.clamp((stepWidth - NARROWEST_STEP) / (WIDEST_STEP - NARROWEST_STEP), 0.0, 1.0);
+		}
+		if (id.intGetter != null) {
+			return Math.clamp((id.intGetter.applyAsInt(this) - id.minInt) / (double) (id.maxInt - id.minInt), 0.0, 1.0);
+		}
+		return getBoolean(id) ? 1.0 : 0.0;
 	}
 
 	void setNormalized(OptionId id, double normalized) {
 		double t = Math.clamp(normalized, 0.0, 1.0);
-		switch (id) {
-			case STEP_WIDTH -> stepWidth = Math.round((NARROWEST_STEP + t * (WIDEST_STEP - NARROWEST_STEP)) * 4.0) / 4.0;
-			case FULL_DETAIL_PERCENT -> {
-				int steps = (ViewSettings.MAX_FULL_DETAIL_PERCENT - ViewSettings.MIN_FULL_DETAIL_PERCENT) / ViewSettings.FULL_DETAIL_STEP;
-				fullDetailPercent = ViewSettings.MIN_FULL_DETAIL_PERCENT + (int) Math.round(t * steps) * ViewSettings.FULL_DETAIL_STEP;
-			}
-			case SIMPLE_SHADOWS -> simpleShadows = (int) Math.round(t * ViewSettings.WIDEST_DETAIL);
-			case LOD_EDGE -> lodEdge = (int) Math.round(t * ViewSettings.WIDEST_EDGE);
-			default -> throw new IllegalArgumentException("Not a slider option: " + id);
+		if (id == OptionId.STEP_WIDTH) {
+			stepWidth = Math.round((NARROWEST_STEP + t * (WIDEST_STEP - NARROWEST_STEP)) * 4.0) / 4.0;
+			return;
 		}
+		if (id.intSetter != null) {
+			int steps = (id.maxInt - id.minInt) / id.intStep;
+			id.intSetter.accept(this, id.minInt + (int) Math.round(t * steps) * id.intStep);
+			return;
+		}
+		throw new IllegalArgumentException("Not a slider option: " + id);
 	}
 
 	ValueDisplay displayValue(OptionId id) {
@@ -464,29 +517,13 @@ final class SettingsDraft {
 	}
 
 	private boolean equalsIn(OptionId id, TerrainSettings t, ViewSettings v) {
-		return switch (id) {
-			case ENABLED -> enabled == t.enabled();
-			case SUPER_SMOOTH -> superSmooth == t.superSmooth();
-			case STEP_WIDTH -> Double.compare(stepWidth, t.stepWidth()) == 0;
-			case TELLUS -> tellus == t.tellus();
-			case EROSION -> erosion == t.erosion();
-			case CLIFFS -> cliffs == t.cliffs();
-			case CAVES -> caves == t.caves();
-			case NETHER -> nether == t.nether();
-			case BIOME_DETAILS -> biomeDetails == t.biomeDetails();
-			case HYBRIDS -> hybrids == t.hybrids();
-			case TREES -> trees == t.trees();
-			case FINE_LEAVES -> fineLeaves == t.fineLeaves();
-			case CORALS -> corals == t.corals();
-			case FINE_CORALS -> fineCorals == t.fineCorals();
-			case DRIPSTONE -> dripstone == t.dripstone();
-			case SNOW -> snow == t.snow();
-			case DEEP_SNOW -> deepSnow == t.deepSnow();
-			case SMOOTH_SNOW -> smoothSnow == v.smoothSnow();
-			case FULL_DETAIL_PERCENT -> fullDetailPercent == v.fullDetailPercent();
-			case LOD_EDGE -> lodEdge == v.lodEdge();
-			case SIMPLE_SHADOWS -> simpleShadows == v.simpleShadows();
-		};
+		if (id.boolGetter != null) {
+			return id.boolGetter.test(this) == id.boolFromSettings.test(t, v);
+		}
+		if (id.intGetter != null) {
+			return id.intGetter.applyAsInt(this) == id.intFromView.applyAsInt(v);
+		}
+		return Double.compare(stepWidth, t.stepWidth()) == 0;
 	}
 
 	boolean isCategoryDefault(Category category) {
@@ -528,30 +565,12 @@ final class SettingsDraft {
 	}
 
 	void reset(OptionId id) {
-		TerrainSettings dt = TerrainSettings.DEFAULT;
-		ViewSettings dv = ViewSettings.DEFAULT;
-		switch (id) {
-			case ENABLED -> enabled = dt.enabled();
-			case SUPER_SMOOTH -> superSmooth = dt.superSmooth();
-			case STEP_WIDTH -> stepWidth = dt.stepWidth();
-			case TELLUS -> tellus = dt.tellus();
-			case EROSION -> erosion = dt.erosion();
-			case CLIFFS -> cliffs = dt.cliffs();
-			case CAVES -> caves = dt.caves();
-			case NETHER -> nether = dt.nether();
-			case BIOME_DETAILS -> biomeDetails = dt.biomeDetails();
-			case HYBRIDS -> hybrids = dt.hybrids();
-			case TREES -> trees = dt.trees();
-			case FINE_LEAVES -> fineLeaves = dt.fineLeaves();
-			case CORALS -> corals = dt.corals();
-			case FINE_CORALS -> fineCorals = dt.fineCorals();
-			case DRIPSTONE -> dripstone = dt.dripstone();
-			case SNOW -> snow = dt.snow();
-			case DEEP_SNOW -> deepSnow = dt.deepSnow();
-			case SMOOTH_SNOW -> smoothSnow = dv.smoothSnow();
-			case FULL_DETAIL_PERCENT -> fullDetailPercent = dv.fullDetailPercent();
-			case LOD_EDGE -> lodEdge = dv.lodEdge();
-			case SIMPLE_SHADOWS -> simpleShadows = dv.simpleShadows();
+		if (id.boolSetter != null) {
+			id.boolSetter.accept(this, id.boolFromSettings.test(TerrainSettings.DEFAULT, ViewSettings.DEFAULT));
+		} else if (id.intSetter != null) {
+			id.intSetter.accept(this, id.intFromView.applyAsInt(ViewSettings.DEFAULT));
+		} else {
+			stepWidth = TerrainSettings.DEFAULT.stepWidth();
 		}
 	}
 
