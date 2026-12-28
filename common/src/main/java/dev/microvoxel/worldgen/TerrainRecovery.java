@@ -160,29 +160,41 @@ public final class TerrainRecovery {
 	}
 
 	private static StructureManager cachedStructures(ServerLevel level, ChunkAccess owner) {
-		return new StructureManager(level, level.getServer().getWorldData().worldGenOptions(), null) {
-			@Override public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> predicate) {
-				List<StructureStart> starts = new ArrayList<>();
-				owner.getAllReferences().forEach((structure, references) -> {
-					if (!predicate.test(structure)) return;
-					for (long reference : references) {
-						ChunkPos startPos = new ChunkPos(reference);
-						var holder = ((ChunkMapAccessor) level.getChunkSource().chunkMap).microvoxel$visibleChunk(reference);
-						ChunkAccess startChunk = startPos.equals(owner.getPos()) ? owner
-								//? if >=1.21 {
-								: holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS);
-								//?} else {
-								/*: holder == null ? null : holder.getFutureIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS)
-										.getNow(net.minecraft.server.level.ChunkHolder.UNLOADED_CHUNK).left().orElse(null);
-								*///?}
-						if (startChunk == null) throw new MissingStructure();
-						StructureStart start = startChunk.getStartForStructure(structure);
-						if (start != null && start.isValid()) starts.add(start);
-					}
-				});
-				return starts;
-			}
-		};
+		return new CachedStructureManager(level, owner);
+	}
+
+	// Named subclass avoids anonymous constructor forwarding of obfuscated parameter names when CI skips recompilation.
+	private static final class CachedStructureManager extends StructureManager {
+		private final ServerLevel level;
+		private final ChunkAccess owner;
+
+		private CachedStructureManager(ServerLevel level, ChunkAccess owner) {
+			super(level, level.getServer().getWorldData().worldGenOptions(), null);
+			this.level = level;
+			this.owner = owner;
+		}
+
+		@Override public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> predicate) {
+			List<StructureStart> starts = new ArrayList<>();
+			owner.getAllReferences().forEach((structure, references) -> {
+				if (!predicate.test(structure)) return;
+				for (long reference : references) {
+					ChunkPos startPos = new ChunkPos(reference);
+					var holder = ((ChunkMapAccessor) level.getChunkSource().chunkMap).microvoxel$visibleChunk(reference);
+					ChunkAccess startChunk = startPos.equals(owner.getPos()) ? owner
+							//? if >=1.21 {
+							: holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS);
+							//?} else {
+							/*: holder == null ? null : holder.getFutureIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS)
+									.getNow(net.minecraft.server.level.ChunkHolder.UNLOADED_CHUNK).left().orElse(null);
+							*///?}
+					if (startChunk == null) throw new MissingStructure();
+					StructureStart start = startChunk.getStartForStructure(structure);
+					if (start != null && start.isValid()) starts.add(start);
+				}
+			});
+			return starts;
+		}
 	}
 	private static final class MissingStructure extends RuntimeException {
 		private MissingStructure() { super(null, null, false, false); }

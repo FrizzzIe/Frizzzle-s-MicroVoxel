@@ -16,7 +16,8 @@ public final class TerrainPlantPicking {
 	private TerrainPlantPicking() {
 	}
 
-	public static BlockHitResult vanillaClip(BlockGetter level, ClipContext context) {
+	//? if <1.21 {
+	/*public static BlockHitResult vanillaClip(BlockGetter level, ClipContext context) {
 		return BlockGetter.traverseBlocks(context.getFrom(), context.getTo(), context, (ctx, pos) -> {
 			var state = level.getBlockState(pos);
 			var fluid = level.getFluidState(pos);
@@ -34,6 +35,7 @@ public final class TerrainPlantPicking {
 			return BlockHitResult.miss(ctx.getTo(), net.minecraft.core.Direction.getNearest(diff.x, diff.y, diff.z), BlockPos.containing(ctx.getTo()));
 		});
 	}
+	*///?}
 
 	public static BlockHitResult clip(BlockGetter level, ClipContext context, BlockHitResult original) {
 		if (((ClipContextAccessor) context).microvoxel$blockMode() != ClipContext.Block.OUTLINE) return original;
