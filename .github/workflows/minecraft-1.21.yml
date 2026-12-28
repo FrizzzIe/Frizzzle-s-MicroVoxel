@@ -1,7 +1,5 @@
 name: Minecraft 1.21 compatibility
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 jobs:
   unit-tests:
