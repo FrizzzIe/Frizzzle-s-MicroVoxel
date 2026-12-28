@@ -59,3 +59,8 @@ test {
 		systemProperty 'microvoxel.native.require', System.getProperty('microvoxel.native.require')
 	}
 }
+
+tasks.register('sectionMeshBenchmark', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.microvoxel.client.model.SectionMeshBenchmark'
+}

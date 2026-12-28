@@ -32,7 +32,7 @@ final class SectionPlaneMergerTest {
 
 	@Test
 	void neverExceedsOneBlockSpanEvenAcrossSixteenBlocks() {
-		for (int cellsPerBlock : new int[] { 4, 8 }) {
+		for (int cellsPerBlock : new int[] { 2, 4, 8 }) {
 			SectionPlaneMerger merger = new SectionPlaneMerger(cellsPerBlock);
 			int light = SectionPlaneMerger.packLightKey(15, 0, false, false);
 			int both = SectionPlaneMerger.ALLOW_U | SectionPlaneMerger.ALLOW_V;
@@ -146,9 +146,38 @@ final class SectionPlaneMergerTest {
 	}
 
 	@Test
+	void fineRectanglesCrossWordSeamsAndCappedPassesLeaveNoSeeds() {
+		SectionPlaneMerger merger = new SectionPlaneMerger(8);
+		List<Rect> out = new ArrayList<>();
+		SectionPlaneMerger.RectConsumer collect = (s, p, u, v, w, h, id) -> out.add(new Rect(s, p, u, v, w, h, id));
+		for (int side : new int[] { 3, 5 }) {
+			// Split a square at both 63/64 seams. An isolated last cell makes both passes run.
+			for (int x = 7; x <= 8; x++) {
+				for (int y = 7; y <= 8; y++) {
+					merger.add(side, 15, 8, x, y, x == 7 ? 4 : 0, y == 7 ? 4 : 0, 4, 4, 1, 15, 3);
+				}
+			}
+			merger.add(side, 15, 8, 15, 15, 7, 7, 1, 1, 2, 15, 3);
+			merger.flush(collect);
+			assertEquals(List.of(new Rect(side, 128, 60, 60, 8, 8, 1),
+					new Rect(side, 128, 127, 127, 1, 1, 2)), out);
+			assertTrue(merger.isGridClean());
+			out.clear();
+
+			// No reduction, both passes stop before the last occupied cell. Preserve raw order.
+			merger.add(side, 0, 1, 0, 0, 0, 0, 1, 1, 1, 15, 3);
+			merger.add(side, 0, 1, 15, 15, 7, 7, 1, 1, 1, 15, 3);
+			merger.flush(collect);
+			assertEquals(List.of(new Rect(side, 1, 127, 127, 1, 1, 1), new Rect(side, 1, 0, 0, 1, 1, 1)), out);
+			assertTrue(merger.isGridClean());
+			out.clear();
+		}
+	}
+
+	@Test
 	void randomizedFuzzPreservesExactCoverageSpanLocksAndMonotonicity() {
 		Random rng = new Random(0xC4055B10L);
-		for (int cellsPerBlock : new int[] { 4, 8 }) {
+		for (int cellsPerBlock : new int[] { 2, 4, 8 }) {
 			SectionPlaneMerger merger = new SectionPlaneMerger(cellsPerBlock);
 			int gridSize = 16 * cellsPerBlock;
 			int shift = Integer.numberOfTrailingZeros(cellsPerBlock);

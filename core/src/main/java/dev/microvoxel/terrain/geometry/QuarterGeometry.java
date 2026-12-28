@@ -16,13 +16,24 @@ public final class QuarterGeometry {
 		void accept(int axis, boolean positive, int plane, int u, int v, int width, int height);
 	}
 
+	// A 4x4 plane takes at most eight rectangles. Pack each as a nonzero byte, first one lowest.
+	private static final long[] RECTANGLES = new long[1 << 16];
 	private static final long[] PREFER_V = new long[1024];
 	private static final long[] PREFER_OR_TIE_V = new long[1024];
 
 	static {
 		for (int mask = 1; mask <= 0xFFFF; mask++) {
-			int cu = countGreedy(mask);
-			int cv = countGreedy(transpose(mask));
+			int first = Integer.numberOfTrailingZeros(mask), u = first & 3, v = first >> 2;
+			int w = width(mask, u, v), h = depth(mask, u, v, w);
+			int rest = mask & ~rectangle(u, v, w, h);
+			int code = first | ((w - 1) << 4) | ((h - 1) << 6);
+			// Removing the first rectangle always leaves a smaller, already decomposed mask.
+			if ((RECTANGLES[rest] >>> 56) != 0) throw new AssertionError("Quarter plane overflow");
+			RECTANGLES[mask] = (RECTANGLES[rest] << 8) | (code + 1);
+		}
+		for (int mask = 1; mask <= 0xFFFF; mask++) {
+			int cu = 8 - (Long.numberOfLeadingZeros(RECTANGLES[mask]) >>> 3);
+			int cv = 8 - (Long.numberOfLeadingZeros(RECTANGLES[transpose(mask)]) >>> 3);
 			if (cv < cu) {
 				PREFER_V[mask >>> 6] |= 1L << mask;
 				PREFER_OR_TIE_V[mask >>> 6] |= 1L << mask;
@@ -61,47 +72,51 @@ public final class QuarterGeometry {
 			throw new IllegalArgumentException("Expected six neighbor boundaries");
 		}
 		for (int axis = 0; axis < 3; axis++) {
-			for (int side = 0; side < 2; side++) {
-				boolean positive = side == 1;
-				long exposed = QuarterMask.exposed(mask, solid, axis, positive);
-				for (int coordinate = 0; coordinate < 4; coordinate++) {
-					int cells = QuarterMask.plane(exposed, axis, coordinate);
-					if (neighborBoundaries != null && coordinate == (positive ? 3 : 0)) {
-						cells &= ~neighborBoundaries[axis * 2 + side];
-					}
-					if (cells == 0) {
-						continue;
-					}
-					int first = Integer.numberOfTrailingZeros(cells), u = first & 3, v = first >> 2;
-					int width = width(cells, u, v), height = depth(cells, u, v, width);
-					int rect = rectangle(u, v, width, height);
-					if (cells == rect) {
-						consumer.accept(axis, positive, coordinate + side, u, v, width, height);
-						continue;
-					}
-					boolean useVertical = axis == 2 ? preferOrTieVertical(cells) : preferVertical(cells);
-					if (useVertical) {
-						int t = transpose(cells);
-						while (t != 0) {
-							int tf = Integer.numberOfTrailingZeros(t), tv = tf & 3, tu = tf >> 2;
-							int th = width(t, tv, tu), tw = depth(t, tv, tu, th);
-							consumer.accept(axis, positive, coordinate + side, tu, tv, tw, th);
-							t &= ~rectangle(tv, tu, th, tw);
-						}
-					} else {
-						consumer.accept(axis, positive, coordinate + side, u, v, width, height);
-						cells &= ~rect;
-						while (cells != 0) {
-							first = Integer.numberOfTrailingZeros(cells);
-							u = first & 3;
-							v = first >> 2;
-							width = width(cells, u, v);
-							height = depth(cells, u, v, width);
-							consumer.accept(axis, positive, coordinate + side, u, v, width, height);
-							cells &= ~rectangle(u, v, width, height);
-						}
-					}
-				}
+			long planes = axisPlanes(mask, axis);
+			long all = solid == mask ? planes : axisPlanes(solid, axis);
+			long below = all << 16, above = all >>> 16;
+			if (neighborBoundaries != null) {
+				below |= neighborBoundaries[axis * 2] & 0xFFFFL;
+				above |= (long) neighborBoundaries[axis * 2 + 1] << 48;
+			}
+			emitPlanes(planes & ~below, axis, false, consumer);
+			emitPlanes(planes & ~above, axis, true, consumer);
+		}
+	}
+
+	/** Permute x + 4*z + 16*y into four consecutive 16-bit planes, preserving world U/V order. */
+	private static long axisPlanes(long mask, int axis) {
+		if (axis == 1) return mask;
+		if (axis == 0) {
+			// Exchange the two x index bits with the two y index bits.
+			mask = swapBits(mask, 15, 0x0000_AAAA_0000_AAAAL);
+			return swapBits(mask, 30, 0x0000_0000_CCCC_CCCCL);
+		}
+		// Exchange z and y.
+		mask = swapBits(mask, 12, 0x0000_F0F0_0000_F0F0L);
+		return swapBits(mask, 24, 0x0000_0000_FF00_FF00L);
+	}
+
+	private static long swapBits(long bits, int shift, long low) {
+		long delta = (bits ^ (bits >>> shift)) & low;
+		return bits ^ delta ^ (delta << shift);
+	}
+
+	private static void emitPlanes(long planes, int axis, boolean positive, FaceConsumer consumer) {
+		while (planes != 0) {
+			int shift = Long.numberOfTrailingZeros(planes) & ~15;
+			int cells = (int) (planes >>> shift) & 0xFFFF;
+			planes &= ~(0xFFFFL << shift);
+			int plane = (shift >>> 4) + (positive ? 1 : 0);
+			boolean vertical = axis == 2 ? preferOrTieVertical(cells) : preferVertical(cells);
+			long rects = RECTANGLES[vertical ? transpose(cells) : cells];
+			while (rects != 0) {
+				int code = ((int) rects & 255) - 1;
+				int u = code & 3, v = (code >>> 2) & 3;
+				int w = ((code >>> 4) & 3) + 1, h = (code >>> 6) + 1;
+				if (vertical) consumer.accept(axis, positive, plane, v, u, h, w);
+				else consumer.accept(axis, positive, plane, u, v, w, h);
+				rects >>>= 8;
 			}
 		}
 	}

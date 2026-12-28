@@ -19,6 +19,8 @@ public final class SectionPlaneMerger {
 	public static final int ALLOW_U = 1;
 	/** Cross-merge flag bit: allow crossing block boundaries along plane V axis. */
 	public static final int ALLOW_V = 2;
+	// Axis lock bits in the packed rectangle geometry.
+	private static final int LOCK_U = 1 << 20, LOCK_V = 1 << 21;
 	/** Light-key flag: require exact light-key equality (used when smooth lighting is disabled). */
 	private static final int LIGHT_EXACT_ONLY = 1 << 9;
 	/** Light-key flag: coarse AO occlusion band (prevents merging open faces across occluded crevices). */
@@ -60,11 +62,10 @@ public final class SectionPlaneMerger {
 	private short[] rectLight = new short[2048];
 	private int rectCount;
 
-	/** Single reusable L1-resident scratch grid cleared sparsely per plane (always all-zero between planes). */
-	private final int[] gridPayload;
-	private final short[] gridLight;
-	private final byte[] gridLocks;
-	private final int[] workPayload;
+	/** Only occupied bits make an entry in gridRect valid. Both passes share the read-only rectangle IDs. */
+	private final int[] gridRect;
+	private final long[] rows;
+	private final long[] columns;
 
 	private int[] outUGeom = new int[512];
 	private int[] outUPayload = new int[512];
@@ -91,10 +92,9 @@ public final class SectionPlaneMerger {
 		Arrays.fill(planeFirstBlock, -2);
 
 		int area = gridSize * gridSize;
-		this.gridPayload = new int[area];
-		this.gridLight = new short[area];
-		this.gridLocks = new byte[area];
-		this.workPayload = new int[area];
+		this.gridRect = new int[area];
+		this.rows = new long[area >>> 6];
+		this.columns = new long[area >>> 6];
 	}
 
 	/** Packs sky light (0..15), block light (0..15), AO occlusion band, and exact-only flag into a 10-bit light key. */
@@ -126,7 +126,7 @@ public final class SectionPlaneMerger {
 	}
 
 	/**
-	 * Queues one exposed rectangle from block {@code (blkAxis, blkU, blkV)} into its section plane bucket.
+	 * Queues one non-overlapping, block-local rectangle from block {@code (blkAxis, blkU, blkV)} into its section plane bucket.
 	 *
 	 * @param side            {@code axis * 2 + (positive ? 1 : 0)}
 	 * @param blkAxis         block coordinate along face normal axis ({@code 0..15})
@@ -206,58 +206,44 @@ public final class SectionPlaneMerger {
 	}
 
 	private void mergeAndEmitPlane(int head, int inputCount, int side, int planeCoord, RectConsumer consumer) {
-		int minU = gridSize, maxU = -1, minV = gridSize, maxV = -1;
-		boolean anyCrossEligible = false;
-
+		// Non-overlapping input rectangles with identical local origins cannot shrink: their
+		// origins are at least a full block apart on one axis, so no output can cover two.
+		int originMask = cellMask | (cellMask << 7);
+		int differing = 0;
+		int unlocked = 0;
 		for (int r = head; r != -1; r = rectNext[r]) {
 			int g = rectGeom[r];
-			int gu = g & 0x7F;
-			int gv = (g >>> 7) & 0x7F;
-			int w = ((g >>> 14) & 7) + 1;
-			int h = ((g >>> 17) & 7) + 1;
-			byte locks = (byte) ((g >>> 20) & 3);
-			if (locks != 3) {
-				anyCrossEligible = true;
-			}
-			if (gu < minU) minU = gu;
-			if (gu + w - 1 > maxU) maxU = gu + w - 1;
-			if (gv < minV) minV = gv;
-			if (gv + h - 1 > maxV) maxV = gv + h - 1;
+			differing |= g ^ rectGeom[head];
+			unlocked |= ~g;
+			if ((differing & originMask) != 0 && (unlocked & (LOCK_U | LOCK_V)) != 0) break;
 		}
-
-		if (!anyCrossEligible) {
+		if ((differing & originMask) == 0 || (unlocked & (LOCK_U | LOCK_V)) == 0) {
 			emitRaw(head, side, planeCoord, consumer);
 			return;
 		}
 
-		// Stamp all input rects into the L1-resident scratch plane
+		// Each input is block-local, so a row or column never straddles a 64-bit word.
 		for (int r = head; r != -1; r = rectNext[r]) {
 			int g = rectGeom[r];
 			int gu = g & 0x7F;
 			int gv = (g >>> 7) & 0x7F;
 			int w = ((g >>> 14) & 7) + 1;
 			int h = ((g >>> 17) & 7) + 1;
-			byte locks = (byte) ((g >>> 20) & 3);
-			int payload = rectPayload[r];
-			short light = rectLight[r];
-			for (int dv = 0; dv < h; dv++) {
-				int row = ((gv + dv) << gridShift) + gu;
+			int row = (gv << gridShift) + gu;
+			for (int dv = 0; dv < h; dv++, row += gridSize) {
+				rows[row >>> 6] |= ((1L << w) - 1) << row;
 				for (int du = 0; du < w; du++) {
-					int cell = row + du;
-					gridPayload[cell] = payload;
-					gridLight[cell] = light;
-					gridLocks[cell] = locks;
+					gridRect[row + du] = r;
 				}
+			}
+			int col = (gu << gridShift) + gv;
+			for (int du = 0; du < w; du++, col += gridSize) {
+				columns[col >>> 6] |= ((1L << h) - 1) << col;
 			}
 		}
 
 		ensureOutputCapacity(inputCount);
-		int sliceOff = minV << gridShift;
-		int sliceLen = (maxV - minV + 1) << gridShift;
-
-		// Pass 1: U-first greedy, capped strictly below inputCount
-		System.arraycopy(gridPayload, sliceOff, workPayload, sliceOff, sliceLen);
-		int countU = greedyHorizontal(minU, maxU, minV, maxV, inputCount - 1);
+		int countU = greedy(rows, false, inputCount - 1, outUGeom, outUPayload);
 
 		// Pass 2: V-first greedy, capped to beat (or tie on axis == 2) Pass 1 and stay strictly below inputCount
 		int axis = side >> 1;
@@ -267,26 +253,10 @@ public final class SectionPlaneMerger {
 		} else {
 			limitV = inputCount - 1;
 		}
-		int countV = -1;
-		if (limitV > 0) {
-			System.arraycopy(gridPayload, sliceOff, workPayload, sliceOff, sliceLen);
-			countV = greedyVertical(minU, maxU, minV, maxV, limitV);
-		}
-
-		// Clear only stamped cells so gridPayload stays all-zero for the next plane
-		for (int r = head; r != -1; r = rectNext[r]) {
-			int g = rectGeom[r];
-			int gu = g & 0x7F;
-			int gv = (g >>> 7) & 0x7F;
-			int w = ((g >>> 14) & 7) + 1;
-			int h = ((g >>> 17) & 7) + 1;
-			for (int dv = 0; dv < h; dv++) {
-				int row = ((gv + dv) << gridShift) + gu;
-				for (int du = 0; du < w; du++) {
-					gridPayload[row + du] = 0;
-				}
-			}
-		}
+		int countV = limitV > 0 ? greedy(columns, true, limitV, outVGeom, outVPayload) : -1;
+		// A completed pass consumes every bit, a capped or skipped one may leave cells behind.
+		if (countU < 0) Arrays.fill(rows, 0L);
+		if (countV < 0) Arrays.fill(columns, 0L);
 
 		if (countV >= 0) {
 			for (int i = 0; i < countV; i++) {
@@ -303,119 +273,57 @@ public final class SectionPlaneMerger {
 		}
 	}
 
-	/**
-	 * Horizontal-first greedy decomposition bounded by {@code maxCount}.
-	 *
-	 * @return number of output rectangles, or {@code -1} if exceeding {@code maxCount}
-	 */
-	private int greedyHorizontal(int minU, int maxU, int minV, int maxV, int maxCount) {
+	/** Scan only occupied seeds, in the original row-major or column-major order. */
+	private int greedy(long[] bits, boolean vertical, int maxCount, int[] geom, int[] payloads) {
 		int count = 0;
-		for (int v = minV; v <= maxV; v++) {
-			int row = v << gridShift;
-			for (int u = minU; u <= maxU; u++) {
-				int cell = row + u;
-				int payload = workPayload[cell];
-				if (payload == 0) {
-					continue;
-				}
-				if (count >= maxCount) {
-					return -1;
-				}
-				int seedLight = gridLight[cell];
-				byte locks = gridLocks[cell];
-				int maxW = (locks & 1) != 0 ? (cellsPerBlock - (u & cellMask)) : cellsPerBlock;
-				int limW = Math.min(maxW, maxU + 1 - u);
+		int dx = vertical ? gridSize : 1;
+		int dy = vertical ? 1 : gridSize;
+		int lockX = vertical ? LOCK_V : LOCK_U;
+		int lockY = vertical ? LOCK_U : LOCK_V;
+		for (int word = 0; word < bits.length; word++) {
+			while (bits[word] != 0) {
+				if (count == maxCount) return -1;
+				int start = (word << 6) + Long.numberOfTrailingZeros(bits[word]);
+				int x = start & (gridSize - 1);
+				int y = start >>> gridShift;
+				int cell = vertical ? (x << gridShift) + y : start;
+				int seed = gridRect[cell];
+				int payload = rectPayload[seed];
+				int light = rectLight[seed];
+				int g = rectGeom[seed];
+				int maxW = (g & lockX) != 0 ? cellsPerBlock - (x & cellMask) : Math.min(cellsPerBlock, gridSize - x);
+				int maxH = (g & lockY) != 0 ? cellsPerBlock - (y & cellMask) : Math.min(cellsPerBlock, gridSize - y);
 				int w = 1;
-				while (w < limW) {
-					int next = cell + w;
-					if (workPayload[next] != payload || !lightCompatible(seedLight, gridLight[next])) {
-						break;
-					}
-					w++;
-				}
-				int maxH = (locks & 2) != 0 ? (cellsPerBlock - (v & cellMask)) : cellsPerBlock;
-				int limH = Math.min(maxH, maxV + 1 - v);
+				while (w < maxW && matches(bits, start + w, cell + w * dx, payload, light)) w++;
 				int h = 1;
-				rows:
-				while (h < limH) {
-					int nextRow = ((v + h) << gridShift) + u;
-					for (int du = 0; du < w; du++) {
-						int c = nextRow + du;
-						if (workPayload[c] != payload || !lightCompatible(seedLight, gridLight[c])) {
-							break rows;
-						}
+				rowsLoop:
+				while (h < maxH) {
+					int next = start + (h << gridShift);
+					int base = cell + h * dy;
+					for (int i = 0; i < w; i++) {
+						if (!matches(bits, next + i, base + i * dx, payload, light)) break rowsLoop;
 					}
 					h++;
 				}
-				for (int dv = 0; dv < h; dv++) {
-					int clearRow = ((v + dv) << gridShift) + u;
-					for (int du = 0; du < w; du++) {
-						workPayload[clearRow + du] = 0;
-					}
+				for (int j = 0; j < h; j++) {
+					int row = start + (j << gridShift);
+					long mask = (1L << w) - 1;
+					bits[row >>> 6] &= ~(mask << row);
+					// Merged fine rectangles may cross the 63/64 seam.
+					int offset = row & 63;
+					if (offset + w > 64) bits[(row >>> 6) + 1] &= ~(mask >>> (64 - offset));
 				}
-				outUGeom[count] = packGeom(u, v, w, h, 0, 0);
-				outUPayload[count] = payload;
-				count++;
+				geom[count] = vertical ? packGeom(y, x, h, w, 0, 0) : packGeom(x, y, w, h, 0, 0);
+				payloads[count++] = payload;
 			}
 		}
 		return count;
 	}
 
-	/**
-	 * Vertical-first greedy decomposition bounded by {@code maxCount}.
-	 *
-	 * @return number of output rectangles, or {@code -1} if exceeding {@code maxCount}
-	 */
-	private int greedyVertical(int minU, int maxU, int minV, int maxV, int maxCount) {
-		int count = 0;
-		for (int u = minU; u <= maxU; u++) {
-			for (int v = minV; v <= maxV; v++) {
-				int cell = (v << gridShift) + u;
-				int payload = workPayload[cell];
-				if (payload == 0) {
-					continue;
-				}
-				if (count >= maxCount) {
-					return -1;
-				}
-				int seedLight = gridLight[cell];
-				byte locks = gridLocks[cell];
-				int maxH = (locks & 2) != 0 ? (cellsPerBlock - (v & cellMask)) : cellsPerBlock;
-				int limH = Math.min(maxH, maxV + 1 - v);
-				int h = 1;
-				while (h < limH) {
-					int next = ((v + h) << gridShift) + u;
-					if (workPayload[next] != payload || !lightCompatible(seedLight, gridLight[next])) {
-						break;
-					}
-					h++;
-				}
-				int maxW = (locks & 1) != 0 ? (cellsPerBlock - (u & cellMask)) : cellsPerBlock;
-				int limW = Math.min(maxW, maxU + 1 - u);
-				int w = 1;
-				cols:
-				while (w < limW) {
-					int colU = u + w;
-					for (int dv = 0; dv < h; dv++) {
-						int c = ((v + dv) << gridShift) + colU;
-						if (workPayload[c] != payload || !lightCompatible(seedLight, gridLight[c])) {
-							break cols;
-						}
-					}
-					w++;
-				}
-				for (int dv = 0; dv < h; dv++) {
-					int clearRow = ((v + dv) << gridShift) + u;
-					for (int du = 0; du < w; du++) {
-						workPayload[clearRow + du] = 0;
-					}
-				}
-				outVGeom[count] = packGeom(u, v, w, h, 0, 0);
-				outVPayload[count] = payload;
-				count++;
-			}
-		}
-		return count;
+	private boolean matches(long[] bits, int bit, int cell, int payload, int light) {
+		if ((bits[bit >>> 6] & (1L << bit)) == 0) return false;
+		int r = gridRect[cell];
+		return rectPayload[r] == payload && lightCompatible(light, rectLight[r]);
 	}
 
 	static boolean lightCompatible(int a, int b) {
@@ -462,12 +370,10 @@ public final class SectionPlaneMerger {
 		outVPayload = new int[cap];
 	}
 
-	/** Package-private test helper verifying sparse scratch cleanup left the grid completely zeroed. */
+	/** Unset occupancy makes stale grid IDs unreachable, even after an early exit. */
 	boolean isGridClean() {
-		for (int v : gridPayload) {
-			if (v != 0) {
-				return false;
-			}
+		for (int i = 0; i < rows.length; i++) {
+			if ((rows[i] | columns[i]) != 0L) return false;
 		}
 		return true;
 	}

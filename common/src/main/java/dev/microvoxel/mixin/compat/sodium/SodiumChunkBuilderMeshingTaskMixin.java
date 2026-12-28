@@ -78,6 +78,11 @@ public class SodiumChunkBuilderMeshingTaskMixin {
 			//?}
 			BlockState state, BlockPos pos, BlockPos modelOffset, Operation<Void> original,
 			@Local ChunkBuildBuffers buffers, @Local LevelSlice slice, @Local VisGraph visGraph) {
+		// The split routes are restored to OWN after each carrier. Ordinary blocks need no bookkeeping.
+		if (!(state.getBlock() instanceof TerrainCarrierBlock)) {
+			original.call(renderer, model, state, pos, modelOffset);
+			return;
+		}
 		BakedChunkModelBuilder solid = microvoxel$solid(buffers);
 		BakedChunkModelBuilder cutout = microvoxel$cutout(buffers);
 		ShadowSplitBuffers splitBuffers = (ShadowSplitBuffers) buffers;
@@ -86,7 +91,7 @@ public class SodiumChunkBuilderMeshingTaskMixin {
 		shadowBuild.beforeBlock(state, solid, cutout);
 		boolean handled = false;
 		boolean emittedAny = false;
-		if (DevFlags.DIRECT_MESHER && state.getBlock() instanceof TerrainCarrierBlock && model instanceof SidecarModelAccess access) {
+		if (DevFlags.DIRECT_MESHER && model instanceof SidecarModelAccess access) {
 			SodiumDirectMesher directMesher = splitBuffers.microvoxel$directMesher();
 			handled = directMesher.tryEmit(state, pos, modelOffset, access);
 			if (handled) {
@@ -99,11 +104,9 @@ public class SodiumChunkBuilderMeshingTaskMixin {
 		}
 		shadowBuild.afterBlock(state, pos, slice, solid, cutout, emittedAny);
 
-		if (state.getBlock() instanceof TerrainCarrierBlock) {
-			int faces = TerrainFaceOcclusion.sealedFaces(state, slice, pos);
-			if (faces != 0) {
-				((CarrierVisGraph) visGraph).microvoxel$sealFaces(pos, faces);
-			}
+		int faces = TerrainFaceOcclusion.sealedFaces(state, slice, pos);
+		if (faces != 0) {
+			((CarrierVisGraph) visGraph).microvoxel$sealFaces(pos, faces);
 		}
 	}
 

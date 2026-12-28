@@ -149,6 +149,32 @@ class QuarterGeometryTest {
 	}
 
 	@Test
+	void packedPlanesCullAgainstBothMaterialsAndKeepWorldAxes() {
+		Random random = new Random(38177);
+		for (int trial = 0; trial < 2000; trial++) {
+			long solid = random.nextLong(), part = solid & random.nextLong();
+			int[] neighbors = random.ints(6, 0, 65536).toArray();
+			int[] expected = new int[30];
+			for (int face = 0; face < 6; face++) {
+				int side = face & 1, axis = face >> 1;
+				long exposed = QuarterMask.exposed(part, solid, axis, side != 0);
+				for (int c = 0; c < 4; c++) {
+					int cover = c == 3 * side ? neighbors[face] : 0;
+					expected[face * 5 + c + side] = QuarterMask.plane(exposed, axis, c) & ~cover;
+				}
+			}
+			int[] actual = new int[30];
+			QuarterGeometry.forEachFace(part, solid, neighbors, (axis, positive, plane, u, v, w, h) -> {
+				int index = (axis * 2 + (positive ? 1 : 0)) * 5 + plane;
+				int rect = QuarterGeometry.rectangle(u, v, w, h);
+				assertEquals(0, actual[index] & rect);
+				actual[index] |= rect;
+			});
+			assertArrayEquals(expected, actual);
+		}
+	}
+
+	@Test
 	void boxesCoverEveryOccupiedCellExactlyOnceAndPreserveHoles() {
 		Random random = new Random(42);
 		for (int trial = 0; trial < 10000; trial++) {

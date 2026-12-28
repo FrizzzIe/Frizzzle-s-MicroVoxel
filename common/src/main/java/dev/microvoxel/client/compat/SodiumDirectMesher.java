@@ -108,6 +108,7 @@ public final class SodiumDirectMesher {
 
 	/** Per-block light-word cache during plane queuing (bits 0..5 = outer dir3d, bit 6 = self). */
 	private int queueLightValid;
+	private int lastLightPlane, lastLightKey;
 	private final int[] queueOutWord = new int[6];
 	private int queueInWord;
 
@@ -116,8 +117,11 @@ public final class SodiumDirectMesher {
 	private final float[] planeCornerAo = new float[256 * 4];
 	private final float[] planeCornerSl = new float[256 * 4];
 	private final float[] planeCornerBl = new float[256 * 4];
-	private final float[] tmpOutAo = new float[4], tmpOutSl = new float[4], tmpOutBl = new float[4];
-	private final float[] tmpInAo = new float[4], tmpInSl = new float[4], tmpInBl = new float[4];
+	/** Unblended samples shared by interior planes of the same block during this section flush. */
+	private final short[] sampleKeys = new short[256];
+	private final float[] sampleAo = new float[256 * 4];
+	private final float[] sampleSl = new float[256 * 4];
+	private final float[] sampleBl = new float[256 * 4];
 	private int activePlaneKey = -1;
 	private short activePlaneStamp = 0;
 
@@ -227,7 +231,7 @@ public final class SodiumDirectMesher {
 			this.lodSplitActive = SodiumShadowSplit.lodWanted();
 			this.splitRoutingActive = this.shadowSplitActive || this.lodSplitActive;
 			this.irisBlockIds = this.shadersActive ? IrisShadows.blockIds() : null;
-			for (Direction d : Direction.values()) {
+			for (Direction d : SIDES) {
 				shadeByDir[d.get3DDataValue()] = blockView.getShade(d, true);
 			}
 		} else {
@@ -558,6 +562,7 @@ public final class SodiumDirectMesher {
 			return;
 		}
 		this.activePlaneKey = -1;
+		if (smoothLighting) Arrays.fill(sampleKeys, (short) -1);
 		this.activeSolidRoute = ShadowSplitBuilder.OWN;
 		this.activeCutoutRoute = ShadowSplitBuilder.OWN;
 		try {
@@ -586,6 +591,7 @@ public final class SodiumDirectMesher {
 	private void beginQueuePart(SectionPlaneMerger merger, SidecarModelSet models, Material mat, long solid,
 			int route, int wx, int wy, int wz, int bx, int by, int bz, int irisId) {
 		this.curMerger = merger;
+		this.lastLightPlane = -1;
 		this.curModels = models;
 		this.curDirectFaces = models.directFaces();
 		this.curCrossFlags = models.directCrossMerge();
@@ -688,21 +694,29 @@ public final class SodiumDirectMesher {
 			curCachedTint = tint;
 		}
 
-		boolean positive = (side & 1) == 1;
-		boolean outer = plane == (positive ? cellsPerBlock : 0);
-		float localPlanePos = plane * step;
-		float insetDepth = positive ? (1.0f - localPlanePos) : localPlanePos;
-		int lightKey = computeQueueLightKey(dir, dir3d, outer, insetDepth);
+		// Face extraction emits all rectangles of a local plane consecutively.
+		int lightPlane = (side << 4) | plane;
+		if (lightPlane != lastLightPlane) {
+			boolean positive = (side & 1) == 1;
+			boolean outer = plane == (positive ? cellsPerBlock : 0);
+			float insetDepth = positive ? 1.0f - plane * step : plane * step;
+			lastLightKey = computeQueueLightKey(dir, dir3d, outer, insetDepth);
+			lastLightPlane = lightPlane;
+		}
 
 		int axis = side >> 1;
 		int blkAxis = axis == 0 ? curBx : (axis == 1 ? curBy : curBz);
 		int blkU = axis == 0 ? curBy : curBx;
 		int blkV = axis == 2 ? curBy : curBz;
-		curMerger.add(side, blkAxis, plane, blkU, blkV, u, v, width, height, payload, lightKey, curCrossFlags[dir3d]);
+		curMerger.add(side, blkAxis, plane, blkU, blkV, u, v, width, height, payload, lastLightKey, curCrossFlags[dir3d]);
 		this.lastBlockFaces = true;
 	}
 
 	private int computeQueueLightKey(Direction dir, int dir3d, boolean outer, float insetDepth) {
+		if (!smoothLighting && !outer) {
+			int lm = effectiveLightmap(cachedQueueInWord());
+			return SectionPlaneMerger.packLightKey((lm >>> 20) & 0xF, (lm >>> 4) & 0xF, false, true);
+		}
 		int outWord;
 		int bit = 1 << dir3d;
 		if ((queueLightValid & bit) != 0) {
@@ -712,17 +726,10 @@ public final class SodiumDirectMesher {
 			queueOutWord[dir3d] = outWord;
 			queueLightValid |= bit;
 		}
-		if (!smoothLighting) {
-			int word;
-			if (outer) {
-				word = outWord;
-			} else {
-				word = cachedQueueInWord();
-			}
-			int lm = effectiveLightmap(word);
-			return SectionPlaneMerger.packLightKey((lm >>> 20) & 0xF, (lm >>> 4) & 0xF, false, true);
-		}
 		int outLm = effectiveLightmap(outWord);
+		if (!smoothLighting) {
+			return SectionPlaneMerger.packLightKey((outLm >>> 20) & 0xF, (outLm >>> 4) & 0xF, false, true);
+		}
 		float outAo = LightDataAccess.unpackAO(outWord);
 		if (outer) {
 			return SectionPlaneMerger.packLightKey((outLm >>> 20) & 0xF, (outLm >>> 4) & 0xF, outAo < 0.8f, false);
@@ -1107,15 +1114,31 @@ public final class SodiumDirectMesher {
 		if (insetDepth <= 0.001f) {
 			computeFaceCornersInto(dir, uAxis, vAxis, false, wx, wy, wz, planeCornerAo, planeCornerSl, planeCornerBl, base);
 		} else {
-			computeFaceCornersInto(dir, uAxis, vAxis, false, wx, wy, wz, tmpOutAo, tmpOutSl, tmpOutBl, 0);
-			computeFaceCornersInto(dir, uAxis, vAxis, true, wx, wy, wz, tmpInAo, tmpInSl, tmpInBl, 0);
+			// Corners depend on the sampling position and tangent axes only. Adjacent normal
+			// coordinates use distinct slots, so reading the second cannot evict the first.
+			int layer = axis * HALO + blkAxis + 1;
+			int outside = layer + dir.getStepX() + dir.getStepY() + dir.getStepZ();
+			int out = sampleCorners(outside, slot, dir, uAxis, vAxis, false, wx, wy, wz);
+			int in = sampleCorners(layer, slot, dir, uAxis, vAxis, true, wx, wy, wz);
 			float wOut = 1.0f - insetDepth;
 			for (int c = 0; c < 4; c++) {
-				planeCornerAo[base + c] = tmpOutAo[c] * wOut + tmpInAo[c] * insetDepth;
-				planeCornerSl[base + c] = tmpOutSl[c] * wOut + tmpInSl[c] * insetDepth;
-				planeCornerBl[base + c] = tmpOutBl[c] * wOut + tmpInBl[c] * insetDepth;
+				planeCornerAo[base + c] = sampleAo[out + c] * wOut + sampleAo[in + c] * insetDepth;
+				planeCornerSl[base + c] = sampleSl[out + c] * wOut + sampleSl[in + c] * insetDepth;
+				planeCornerBl[base + c] = sampleBl[out + c] * wOut + sampleBl[in + c] * insetDepth;
 			}
 		}
+	}
+
+	private int sampleCorners(int layer, int slot, Direction dir, int uAxis, int vAxis,
+			boolean inner, int wx, int wy, int wz) {
+		int key = (layer << 8) | slot;
+		int index = (layer * 131 + slot) & 255;
+		int base = index << 2;
+		if (sampleKeys[index] != key) {
+			computeFaceCornersInto(dir, uAxis, vAxis, inner, wx, wy, wz, sampleAo, sampleSl, sampleBl, base);
+			sampleKeys[index] = (short) key;
+		}
+		return base;
 	}
 
 	private void computeFaceCornersInto(Direction dir, int uAxis, int vAxis, boolean inner, int wx, int wy, int wz,
