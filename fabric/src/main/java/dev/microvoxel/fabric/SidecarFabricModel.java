@@ -132,7 +132,11 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Every terrain build selects geometry from the captured view, even when face culling is disabled. */
+//? if <1.21 {
+/*final class SidecarFabricModel extends ForwardingBakedModel implements SidecarModelAccess, dev.microvoxel.client.model.Sodium05BlockModel {
+*///?} else {
 final class SidecarFabricModel extends ForwardingBakedModel implements SidecarModelAccess {
+//?}
 	/** For the faces of tilted stones, which are lit as they are made: neither shaded nor shadowed again. */
 	private static RenderMaterial lit;
 	private final SidecarModelSet models;
@@ -148,6 +152,62 @@ final class SidecarFabricModel extends ForwardingBakedModel implements SidecarMo
 
 	@Override public boolean isVanillaAdapter() { return false; }
 	@Override public SidecarModelSet microvoxel$models() { return models; }
+
+	//? if <1.21 {
+	/*@Override
+	public net.minecraft.client.resources.model.BakedModel microvoxel$resolve(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+		net.minecraft.client.resources.model.BakedModel geometry = models.at(level, pos);
+		if (!(level instanceof dev.microvoxel.terrain.storage.TerrainView view)) {
+			return geometry;
+		}
+		dev.microvoxel.terrain.rock.RockBody[] bodies = view.microvoxel$bodies(pos);
+		if (bodies.length == 0) {
+			return geometry;
+		}
+		java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> stones = new java.util.ArrayList<>();
+		RockSkins.collect(level, pos, bodies, (sprite, positions, texture, colors, lights, normals) -> {
+			int[] vertices = new int[4 * 8];
+			float nx = 0, ny = 0, nz = 0;
+			for (int corner = 0; corner < 4; corner++) {
+				int at = corner * 8, color = colors[corner];
+				float cx = normals[corner * 3], cy = normals[corner * 3 + 1], cz = normals[corner * 3 + 2];
+				nx += cx;
+				ny += cy;
+				nz += cz;
+				vertices[at] = Float.floatToRawIntBits(positions[corner * 3]);
+				vertices[at + 1] = Float.floatToRawIntBits(positions[corner * 3 + 1]);
+				vertices[at + 2] = Float.floatToRawIntBits(positions[corner * 3 + 2]);
+				vertices[at + 3] = color & 0xFF00FF00 | (color & 0xFF) << 16 | color >> 16 & 0xFF;
+				vertices[at + 4] = Float.floatToRawIntBits(texture[corner * 2]);
+				vertices[at + 5] = Float.floatToRawIntBits(texture[corner * 2 + 1]);
+				vertices[at + 6] = lights[corner];
+				vertices[at + 7] = (byte) Math.round(cx * 127) & 0xFF
+						| ((byte) Math.round(cy * 127) & 0xFF) << 8
+						| ((byte) Math.round(cz * 127) & 0xFF) << 16;
+			}
+			stones.add(new net.minecraft.client.renderer.block.model.BakedQuad(
+					vertices, -1, net.minecraft.core.Direction.getNearest(nx, ny, nz), sprite, false));
+		});
+		if (stones.isEmpty()) {
+			return geometry;
+		}
+		return new ForwardingBakedModel() {
+			{ this.wrapped = geometry; }
+
+			@Override
+			public java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(
+					BlockState blockState, net.minecraft.core.Direction side, RandomSource random) {
+				java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = geometry.getQuads(blockState, side, random);
+				if (side != null) return quads;
+				if (quads.isEmpty()) return stones;
+				java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> all = new java.util.ArrayList<>(quads.size() + stones.size());
+				all.addAll(quads);
+				all.addAll(stones);
+				return all;
+			}
+		};
+	}
+	*///?}
 
 	@Override
 	public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {

@@ -28,22 +28,30 @@ public final class CompatMixins implements IMixinConfigPlugin {
 	@Override
 	public void onLoad(String mixinPackage) {
 		String mod = mixinPackage.substring(mixinPackage.lastIndexOf('.') + 1);
-		Optional<Optional<String>> found = version(mod);
-		if (found.isEmpty()) {
-			// The loader cannot be asked: the mixins only apply where their classes are, as each is @Pseudo.
-			apply = true;
-			LOGGER.warn("Could not ask the mod loader for {}; applying Microvoxel's mixins for it where they fit", mod);
+		if ("sodium05".equals(mod)) {
+			apply = checkMod("sodium", "sodium05") || checkMod("embeddium", "embeddium");
 			return;
 		}
+		apply = checkMod(mod, mod);
+	}
+
+	private static boolean checkMod(String modId, String versionKey) {
+		Optional<Optional<String>> found = version(modId);
+		if (found.isEmpty()) {
+			// The loader cannot be asked: the mixins only apply where their classes are, as each is @Pseudo.
+			LOGGER.warn("Could not ask the mod loader for {}; applying Microvoxel's mixins for it where they fit", modId);
+			return true;
+		}
 		Optional<String> version = found.get();
-		TriedVersions tried = TriedVersions.OF.get(mod);
-		apply = version.isPresent() && (tried == null || tried.holds(version.get()));
-		if (apply) {
-			LOGGER.info("Microvoxel works with {} {}", mod, version.get());
+		TriedVersions tried = TriedVersions.OF.get(versionKey);
+		boolean ok = version.isPresent() && (tried == null || tried.holds(version.get()));
+		if (ok) {
+			LOGGER.info("Microvoxel works with {} {}", modId, version.get());
 		} else if (version.isPresent()) {
 			LOGGER.warn("Microvoxel was made for {} from {} and below {}, not {}; going on without what it adds there",
-					mod, tried.from(), tried.below(), version.get());
+					modId, tried.from(), tried.below(), version.get());
 		}
+		return ok;
 	}
 
 	@Override
@@ -77,6 +85,22 @@ public final class CompatMixins implements IMixinConfigPlugin {
 		try {
 			Class<?> list = Class.forName("net.neoforged.fml.loading.LoadingModList", false, loader);
 			Class<?> info = Class.forName("net.neoforged.neoforgespi.language.IModInfo", false, loader);
+			Method id = info.getMethod("getModId"), version = info.getMethod("getVersion");
+			for (Object each : (List<?>) list.getMethod("getMods").invoke(list.getMethod("get").invoke(null))) {
+				if (mod.equals(id.invoke(each))) {
+					return Optional.of(Optional.of(version.invoke(each).toString()));
+				}
+			}
+			return Optional.of(Optional.empty());
+		} catch (ClassNotFoundException notNeoForge) {
+			// Forge 1.20.1, then.
+		} catch (ReflectiveOperationException | RuntimeException error) {
+			LOGGER.warn("Could not read NeoForge's list of mods", error);
+			return Optional.empty();
+		}
+		try {
+			Class<?> list = Class.forName("net.minecraftforge.fml.loading.LoadingModList", false, loader);
+			Class<?> info = Class.forName("net.minecraftforge.forgespi.language.IModInfo", false, loader);
 			Method id = info.getMethod("getModId"), version = info.getMethod("getVersion");
 			for (Object each : (List<?>) list.getMethod("getMods").invoke(list.getMethod("get").invoke(null))) {
 				if (mod.equals(id.invoke(each))) {

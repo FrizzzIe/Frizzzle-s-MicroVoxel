@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.microvoxel.mixin.compat.sodium05",
+  "plugin": "dev.microvoxel.mixin.compat.CompatMixins",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "Sodium05ClonedChunkSectionMixin",
+    "Sodium05ChunkRenderContextMixin",
+    "Sodium05WorldSliceMixin",
+    "Sodium05BlockOcclusionCacheMixin",
+    "Sodium05ChunkBuilderMeshingTaskMixin",
+    "Sodium05BlockRenderContextAccessor",
+    "Sodium05BlockRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

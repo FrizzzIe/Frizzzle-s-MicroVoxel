@@ -72,7 +72,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * fitted snow surface, plus thin vanilla snow layers hidden when the fitted surface below stands in for them. See
  * {@link SnowSheets}.
  */
+//? if <1.21 {
+/*final class SnowFabricModel extends ForwardingBakedModel implements dev.microvoxel.client.model.Sodium05BlockModel {
+*///?} else {
 final class SnowFabricModel extends ForwardingBakedModel {
+//?}
 	private final SidecarModelSet.Cache cache;
 
 	SnowFabricModel(BakedModel original, SidecarModelSet.Cache cache) {
@@ -81,6 +85,18 @@ final class SnowFabricModel extends ForwardingBakedModel {
 	}
 
 	@Override public boolean isVanillaAdapter() { return false; }
+
+	//? if <1.21 {
+	/*@Override
+	public BakedModel microvoxel$resolve(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+		if (SnowSheets.hidesLayer(level, pos, state)) {
+			return null;
+		}
+		SidecarModelSet terrain = SnowSheets.fullSnowTerrain(cache, level, pos, state);
+		BakedModel sheet = terrain == null ? null : terrain.fullSnow(level, pos);
+		return sheet != null ? sheet : this;
+	}
+	*///?}
 
 	@Override
 	public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {

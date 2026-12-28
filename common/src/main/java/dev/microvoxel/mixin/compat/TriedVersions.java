@@ -10,6 +10,8 @@ record TriedVersions(String from, String below) {
 	/** Per mod ID. A mod that is not here is tried in any version. */
 	static final Map<String, TriedVersions> OF = Map.of(
 			"sodium", new TriedVersions("0.8", "0.9"),
+			"sodium05", new TriedVersions("0.5", "0.6"),
+			"embeddium", new TriedVersions("0.3", "0.4"),
 			"tellus", new TriedVersions("0.8", "0.9"));
 
 	boolean holds(String version) {
