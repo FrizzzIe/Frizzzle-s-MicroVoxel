@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 public final class IceTerrainBlock extends TerrainCarrierBlock {
 	public IceTerrainBlock() { super(Blocks.ICE); }
-	@Override protected boolean isRandomlyTicking(BlockState state) { return true; }
-	@Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	@Override public boolean isRandomlyTicking(BlockState state) { return true; }
+	@Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		super.randomTick(state, level, pos, random);
 		Blocks.ICE.defaultBlockState().randomTick(level, pos, random);
 	}

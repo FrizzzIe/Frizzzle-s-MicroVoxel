@@ -1,7 +1,5 @@
-plugins {
-	id 'java-library'
-	id 'net.neoforged.moddev'
-}
+apply plugin: 'java-library'
+apply plugin: rootProject.is_120 ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
 
 // What both loaders share, compiled here against vanilla Minecraft alone so that it can use neither loader's API.
 // The loaders compile these sources again into their own jars.
@@ -10,10 +8,18 @@ base {
 	archivesName = "${rootProject.archives_base_name}-common"
 }
 
-neoForge {
-	neoFormVersion = rootProject.neoform_version
-	accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
-	addModdingDependenciesTo sourceSets.test
+if (rootProject.is_120) {
+	legacyForge {
+		mcpVersion = rootProject.mcp_version
+		accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
+		addModdingDependenciesTo sourceSets.test
+	}
+} else {
+	neoForge {
+		neoFormVersion = rootProject.neoform_version
+		accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
+		addModdingDependenciesTo sourceSets.test
+	}
 }
 
 repositories {

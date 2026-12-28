@@ -187,7 +187,12 @@ public final class StoneSeas {
 			LevelChunk chunk = level.getChunkSource().getChunkNow(touched.getPos().x, touched.getPos().z);
 			if (chunk != null) {
 				for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false)) {
+					//? if >=1.21 {
 					player.connection.chunkSender.markChunkPendingToSend(chunk);
+					//?} else {
+					/*((dev.microvoxel.mixin.ChunkMapAccessor) level.getChunkSource().chunkMap)
+							.microvoxel$sendChunk(player, new org.apache.commons.lang3.mutable.MutableObject<>(), chunk);
+					*///?}
 				}
 			}
 		}

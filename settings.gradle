@@ -16,12 +16,20 @@ pluginManagement {
 
 plugins {
 	id 'dev.kikugie.stonecutter' version '0.9.8'
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 rootProject.name = 'microvoxel'
 
+def selectedMinecraft = providers.gradleProperty('minecraft_version').getOrElse('1.21.1')
+
 // core/ needs no Minecraft, and api/ and common/ only vanilla Minecraft; each loader compiles all three into its jar.
-include 'core', 'api', 'common', 'fabric', 'neoforge'
+// 1.20.1 uses Forge alongside Fabric; 1.21+ uses NeoForge alongside Fabric.
+if (selectedMinecraft == '1.20.1') {
+	include 'core', 'api', 'common', 'fabric', 'forge'
+} else {
+	include 'core', 'api', 'common', 'fabric', 'neoforge'
+}
 
 // Stonecutter processes the existing source roots, keeping the API and both loaders in their own projects.
 include 'ports'

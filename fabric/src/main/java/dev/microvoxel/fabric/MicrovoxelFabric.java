@@ -21,8 +21,15 @@ import dev.microvoxel.sim.rockfall.RockfallRuntime;
 import dev.microvoxel.terrain.block.OctantBlocks;
 import dev.microvoxel.terrain.storage.TerrainApi;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+//? if >=1.21 {
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+//?} else {
+/*import dev.microvoxel.net.CompatPayload;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
+*///?}
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.api.ModInitializer;
@@ -39,7 +46,6 @@ public class MicrovoxelFabric implements ModInitializer {
 		MicrovoxelApi.provide(new dev.microvoxel.terrain.snow.DeepSnow());
 		TerrainImpacts.registerRules();
 		dev.microvoxel.sim.rockfall.RockfallRuntime.registerTickets();
-		PayloadTypeRegistry.playS2C().register(RockfallPayload.TYPE, RockfallPayload.CODEC);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> RockfallCommands.register(dispatcher));
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
 			dev.microvoxel.worldgen.cave.SqueezeCaveCommands.register(dispatcher);
@@ -50,6 +56,25 @@ public class MicrovoxelFabric implements ModInitializer {
 			CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> ImpactCommands.register(dispatcher));
 		}
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> PointBlankImpacts.install());
+		//? if <1.21 {
+		/*ServerPlayNetworking.registerGlobalReceiver(PostureInputPayload.TYPE.id(), (server, player, handler, buf, responseSender) -> {
+			PostureInputPayload payload = PostureInputPayload.CODEC.decode(buf);
+			server.execute(() -> payload.apply(PlayerPosture.of(player)));
+		});
+		TerrainNetworking.install((player, payload, listener) -> {
+			if (!ServerPlayNetworking.canSend(player, TerrainChunkPayload.TYPE.id()) || !ServerPlayNetworking.canSend(player, TerrainUpdatePayload.TYPE.id())) {
+				player.connection.disconnect(Component.translatableWithFallback(
+						"microvoxel.disconnect.protocol_required",
+						"This server requires Frizzzle's MicroVoxel (terrain_chunk_v1 and terrain_update_v2) on the client."));
+				return false;
+			}
+			FriendlyByteBuf buf = PacketByteBufs.create();
+			CompatPayload.encode(payload, buf);
+			player.connection.send(new ClientboundCustomPayloadPacket(payload.type().id(), buf), listener);
+			return true;
+		});
+		*///?} else {
+		PayloadTypeRegistry.playS2C().register(RockfallPayload.TYPE, RockfallPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TerrainChunkPayload.TYPE, TerrainChunkPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TerrainUpdatePayload.TYPE, TerrainUpdatePayload.CODEC);
@@ -73,6 +98,7 @@ public class MicrovoxelFabric implements ModInitializer {
 			player.connection.send(new ClientboundCustomPayloadPacket(payload), listener);
 			return true;
 		});
+		//?}
 		ServerLifecycleEvents.SERVER_STARTED.register(Probes::serverStarted);
 	}
 }

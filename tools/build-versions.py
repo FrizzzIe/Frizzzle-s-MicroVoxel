@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GRADLE = str(ROOT / ('gradlew.bat' if os.name == 'nt' else 'gradlew'))
 
 def source_digest():
-    projects = ['core', 'api', 'common', 'fabric', 'neoforge']
+    projects = ['core', 'api', 'common', 'fabric', 'neoforge', 'forge']
     files = [p for project in projects for p in (ROOT / project / 'src').rglob('*') if p.is_file()]
     files += [ROOT / project / 'build.gradle' for project in projects]
     files += [p for folder in ['ports', 'gradle'] for p in (ROOT / folder).rglob('*')
@@ -35,7 +35,7 @@ def run(command, log, timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--versions', nargs='+')
-    parser.add_argument('--loaders', nargs='+', choices=['fabric', 'neoforge'], default=['fabric', 'neoforge'])
+    parser.add_argument('--loaders', nargs='+', choices=['fabric', 'neoforge', 'forge'], default=None)
     parser.add_argument('--smoke', action='store_true', help='Start a dedicated server twice and check terrain survives reload')
     parser.add_argument('--client', action='store_true', help='Enter a prepared smoke world and validate client rendering')
     parser.add_argument('--skip-build', action='store_true')
@@ -55,7 +55,8 @@ def main():
     previous = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else []
     records = []
     for version in versions:
-        for loader in args.loaders:
+        version_loaders = args.loaders or (['fabric', 'forge'] if version == '1.20.1' else ['fabric', 'neoforge'])
+        for loader in version_loaders:
             fingerprint = source_digest()
             record = {'minecraft': version, 'loader': loader, 'source_sha256': fingerprint, 'checks': []}
             records.append(record)

@@ -35,15 +35,15 @@ public final class LeafTerrainBlock extends TerrainCarrierBlock {
 	}
 
 	@Override
-	protected boolean useShapeForLightOcclusion(BlockState state) {
+	public boolean useShapeForLightOcclusion(BlockState state) {
 		return false;
 	}
 
 	@Override
 	//? if >=1.21.2 {
-	/*	protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	/*	public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 	*///?} else {
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 	//?}
 		// Only where the world is, not while it is generated, which would have every leaf look for its tree.
 		if (level instanceof ServerLevel && !held(neighbor)) {
@@ -61,7 +61,7 @@ public final class LeafTerrainBlock extends TerrainCarrierBlock {
 	}
 
 	@Override
-	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		super.tick(state, level, pos, random);
 		if (!heldUp(level, pos)) {
 			dropResources(state, level, pos);

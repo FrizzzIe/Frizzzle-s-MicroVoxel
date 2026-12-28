@@ -22,9 +22,11 @@ final class RockfallDebris extends SavedData {
 		//? if >=1.21.5 {
 /*return level.getDataStorage().computeIfAbsent(new net.minecraft.world.level.saveddata.SavedDataType<>("microvoxel_rockfall_debris_v1", RockfallDebris::new,
 				CompoundTag.CODEC.xmap(tag -> load(tag, null), data -> data.save(new CompoundTag(), null)), DataFixTypes.LEVEL));
-*///?} else {
+*///?} else if >=1.21 {
 return level.getDataStorage().computeIfAbsent(new Factory<>(RockfallDebris::new, RockfallDebris::load, DataFixTypes.LEVEL), "microvoxel_rockfall_debris_v1");
-//?}
+//?} else {
+/*return level.getDataStorage().computeIfAbsent(tag -> load(tag, null), RockfallDebris::new, "microvoxel_rockfall_debris_v1");
+*///?}
 	}
 	void add(Parcel parcel) { parcels.add(parcel); setDirty(); }
 	void remove(Parcel parcel) { parcels.remove(parcel); setDirty(); }
@@ -43,7 +45,12 @@ return level.getDataStorage().computeIfAbsent(new Factory<>(RockfallDebris::new,
 		}
 		return data;
 	}
-	//? if <1.21.5 {
+	//? if <1.21 {
+	/*@Override
+	public CompoundTag save(CompoundTag tag) {
+		return save(tag, null);
+	}
+	*///?} else if <1.21.5 {
 	@Override
 	//?}
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {

@@ -196,7 +196,7 @@ public final class SqueezeCaves {
 			this.grid = SharedColumnBitGrid.of(generator, random);
 			this.cellWidth = grid.cellWidth();
 			this.cellHeight = grid.cellHeight();
-			this.band = Math.ceilDiv(42 + 8, cellHeight) * cellHeight + cellHeight;
+			this.band = ((42 + 8) + cellHeight - 1) / cellHeight * cellHeight + cellHeight;
 		}
 		/** The lowest of the whole noise cells that a passage from ground at that height is within. */
 		int low(int top) {

@@ -1,7 +1,5 @@
-plugins {
-	id 'java-library'
-	id 'net.neoforged.moddev'
-}
+apply plugin: 'java-library'
+apply plugin: rootProject.is_120 ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
 
 // What other mods compile against, see dev.microvoxel.api.MicrovoxelApi. Only vanilla Minecraft is on its classpath;
 // the loaders compile it into the mod's jar, which is what answers it at run time.
@@ -14,6 +12,12 @@ java {
 	withSourcesJar()
 }
 
-neoForge {
-	neoFormVersion = rootProject.neoform_version
+if (rootProject.is_120) {
+	legacyForge {
+		mcpVersion = rootProject.mcp_version
+	}
+} else {
+	neoForge {
+		neoFormVersion = rootProject.neoform_version
+	}
 }

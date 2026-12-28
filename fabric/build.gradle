@@ -21,6 +21,9 @@ loom {
 		client {
 			def run = devRun('client')
 			systemProperties.putAll(run.properties)
+			if (rootProject.is_120 && project.hasProperty('microvoxelSodium')) {
+				property('sodium.checks.issue2561', 'false')
+			}
 			jvmArguments.addAll(run.jvmArgs)
 			programArguments.addAll(run.programArgs)
 			if (run.directory) runDirectory = layout.projectDirectory.dir(run.directory)
@@ -61,6 +64,9 @@ dependencies {
 	}
 	if (project.hasProperty('microvoxelSodium')) {
 		modRuntimeOnly "maven.modrinth:sodium:${rootProject.sodium_version}-fabric"
+	}
+	if (project.hasProperty('microvoxelIndium') && rootProject.indium_version) {
+		modRuntimeOnly "maven.modrinth:indium:${rootProject.indium_version}"
 	}
 	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
 	mappings loom.officialMojangMappings()

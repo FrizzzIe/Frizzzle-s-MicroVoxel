@@ -29,21 +29,27 @@ public class RenderChunkRegionMixin implements TerrainView {
  @Shadow @Final private int minSectionY;
  @Shadow @Final private int minSectionZ;
  @Shadow @Final private SectionCopy[] sections;
-*///?} else {
+*///?} else if >=1.21 {
 	@Shadow @Final private int minChunkX;
 	@Shadow @Final private int minChunkZ;
 	@Shadow @Final protected RenderChunk[] chunks;
-
-//?}
+//?} else {
+/*	@Shadow @Final private int centerX;
+	@Shadow @Final private int centerZ;
+	@Shadow @Final protected RenderChunk[][] chunks;
+*///?}
 
  private TerrainView microvoxel$view(BlockPos pos) {
 //? if >=1.21.6 {
 /*int x = (pos.getX() >> 4) - minSectionX, y = (pos.getY() >> 4) - minSectionY, z = (pos.getZ() >> 4) - minSectionZ;
   return x < 0 || x >= 3 || y < 0 || y >= 3 || z < 0 || z >= 3 ? null : (TerrainView) sections[x + y * 3 + z * 9];
-*///?} else {
+*///?} else if >=1.21 {
 int x = (pos.getX() >> 4) - minChunkX, z = (pos.getZ() >> 4) - minChunkZ;
   return x < 0 || x >= 3 || z < 0 || z >= 3 ? null : (TerrainView) chunks[x + z * 3];
-//?}
+//?} else {
+/*int x = (pos.getX() >> 4) - centerX, z = (pos.getZ() >> 4) - centerZ;
+  return x < 0 || x >= chunks.length || z < 0 || z >= chunks[x].length ? null : (TerrainView) chunks[x][z];
+*///?}
 
  }
 

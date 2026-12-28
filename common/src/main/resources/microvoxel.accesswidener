@@ -21,3 +21,4 @@ accessible method net/minecraft/world/level/levelgen/NoiseChunk cellHeight ()I
 
 # Snapshot geometry alongside vanilla's immutable render palettes.
 accessible class net/minecraft/client/renderer/chunk/RenderChunk
+accessible method net/minecraft/world/phys/shapes/VoxelShape <init> (Lnet/minecraft/world/phys/shapes/DiscreteVoxelShape;)V

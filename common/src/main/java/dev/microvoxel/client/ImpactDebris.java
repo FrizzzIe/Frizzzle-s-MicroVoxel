@@ -51,9 +51,13 @@ public final class ImpactDebris {
 				minecraft.particleEngine.add(new Piece(level, x, y, z, piece.material(), pos, away, blast ? 2.5f : 1));
 			}
 		}
-		BlockState material = payload.pieces().getFirst().material();
+		BlockState material = payload.pieces().get(0).material();
 		Vec3 at = payload.at().add(back.scale(0.05));
+		//? if >=1.21 {
 		BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, material), plume = new BlockParticleOption(ParticleTypes.DUST_PILLAR, material);
+		//?} else {
+		/*BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, material), plume = dust;
+		*///?}
 		for (int grain = 0; grain < (blast ? 20 + Math.min(cells, 40) : 6 + Math.min(cells, 10)); grain++) {
 			Vec3 speed = spread(back, 0.15, blast ? 0.35 : 0.12);
 			level.addParticle(dust, at.x, at.y, at.z, speed.x, speed.y, speed.z);
@@ -185,8 +189,13 @@ super(level, x, y, z);
 				for (int at = 0; at < 4; at++) {
 					float s = at == 1 || at == 2 ? 1 : -1, t = at >= 2 ? 1 : -1;
 					corner.set(normal).add(along.x * s + across.x * t, along.y * s + across.y * t, along.z * s + across.z * t);
+					//? if >=1.21 {
 					buffer.addVertex(x + corner.x, y + corner.y, z + corner.z)
 							.setUv(s > 0 ? u1 : u0, t > 0 ? v0 : v1).setColor(r, g, b, alpha).setLight(light);
+					//?} else {
+					/*buffer.vertex(x + corner.x, y + corner.y, z + corner.z)
+							.uv(s > 0 ? u1 : u0, t > 0 ? v0 : v1).color(r, g, b, alpha).uv2(light).endVertex();
+					*///?}
 				}
 			}
 		}

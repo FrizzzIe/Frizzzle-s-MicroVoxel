@@ -1,0 +1,84 @@
+plugins {
+	id 'net.neoforged.moddev.legacyforge'
+}
+
+apply from: rootProject.file('gradle/dev-runs.gradle')
+
+legacyForge {
+	version = rootProject.forge_version
+	accessTransformers.from rootProject.versionResource('common/src/main/resources/META-INF/accesstransformer.cfg')
+
+	mods {
+		microvoxel {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.probe
+		}
+	}
+
+	runs {
+		configureEach {
+			sourceSet = sourceSets.probe
+		}
+		client {
+			client()
+			def run = devRun('client')
+			systemProperties.putAll run.properties
+			jvmArguments.addAll run.jvmArgs
+			programArguments.addAll run.programArgs
+			if (run.directory) gameDirectory = project.file(run.directory)
+		}
+		server {
+			server()
+			def run = devRun('server')
+			systemProperties.putAll run.properties
+			jvmArguments.addAll run.jvmArgs
+			programArguments.addAll run.programArgs
+			if (run.directory) gameDirectory = project.file(run.directory)
+			programArgument "--nogui"
+		}
+	}
+}
+
+mixin {
+	add sourceSets.main, "microvoxel.refmap.json"
+	config "microvoxel.mixins.json"
+	config "microvoxel.sodium05.mixins.json"
+	config "microvoxel.moreculling.mixins.json"
+}
+
+repositories {
+	maven {
+		name = 'Sponge'
+		url = 'https://repo.spongepowered.org/repository/maven-public/'
+	}
+}
+
+processResources {
+	exclude 'microvoxel.accesswidener'
+	// Inject minVersion and refmap into mixin configs for Forge 1.20.1 Mixin 0.8.5 SRG runtime.
+	filesMatching(['microvoxel.mixins.json', 'microvoxel.sodium05.mixins.json', 'microvoxel.moreculling.mixins.json']) {
+		filter { line ->
+			line.contains('"package":') ? "${line}\n  \"minVersion\": \"0.8\",\n  \"refmap\": \"microvoxel.refmap.json\"," : line
+		}
+	}
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+	compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixinextras_version}"))
+	jarJar(implementation('io.github.llamalad7:mixinextras-forge')) {
+		version {
+			strictly "[${rootProject.mixinextras_version},)"
+			prefer rootProject.mixinextras_version
+		}
+	}
+	if (project.hasProperty('microvoxelEmbeddium')) {
+		modRuntimeOnly "maven.modrinth:embeddium:${rootProject.embeddium_version}"
+	}
+}
+
+tasks.named('jar', Jar) {
+	manifest.attributes([
+		'MixinConfigs': 'microvoxel.mixins.json,microvoxel.sodium05.mixins.json,microvoxel.moreculling.mixins.json'
+	])
+}

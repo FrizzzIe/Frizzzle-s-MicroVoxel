@@ -43,7 +43,11 @@ public final class SharedColumnBitGrid {
 	private static final int DEFAULT_PER_SHARD_CAP = 256; // 16,384 cells (~10 MiB total across 64 shards)
 
 	private static final DensityFunctions.BeardifierOrMarker BEARDIFIER = (DensityFunctions.BeardifierOrMarker)
+			//? if >=1.21 {
 			DensityFunctions.BeardifierOrMarker.CODEC.codec().codec().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+			//?} else {
+			/*DensityFunctions.BeardifierOrMarker.CODEC.codec().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow(false, msg -> {});
+			*///?}
 
 	private static final Map<NoiseBasedChunkGenerator, Map<RandomState, SharedColumnBitGrid>> CACHE =
 			Collections.synchronizedMap(new WeakHashMap<>());

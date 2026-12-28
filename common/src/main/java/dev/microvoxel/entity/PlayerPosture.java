@@ -235,14 +235,26 @@ public final class PlayerPosture {
 
 	private AABB box(Quaternionfc rotation) {
 		PostureMath.Size s = PostureMath.size(BodyRotation.frame(rotation));
+		//? if >=1.21 {
 		double scale = player.getScale();
+		//?} else {
+		/*double scale = 1.0;
+		*///?}
 		return new AABB(player.getX() - s.x() * scale / 2, player.getY(), player.getZ() - s.z() * scale / 2,
 				player.getX() + s.x() * scale / 2, player.getY() + s.y() * scale, player.getZ() + s.z() * scale / 2);
 	}
 
+	public float eyeHeight() {
+		return crawling() ? 0.32F : (float) size().y() * 0.8F;
+	}
+
 	public EntityDimensions dimensions() {
 		PostureMath.Size s = size();
-		return EntityDimensions.scalable((float) Math.max(s.x(), s.z()), (float) s.y()).withEyeHeight(crawling() ? 0.32F : (float) s.y() * 0.8F);
+		//? if >=1.21 {
+		return EntityDimensions.scalable((float) Math.max(s.x(), s.z()), (float) s.y()).withEyeHeight(eyeHeight());
+		//?} else {
+		/*return EntityDimensions.scalable((float) Math.max(s.x(), s.z()), (float) s.y());
+		*///?}
 	}
 
 	/** LivingEntity applies yaw itself; convert our three-dimensional swim direction back into its input frame. */

@@ -20,7 +20,14 @@ public abstract class MoveControlMixin {
 	@Shadow protected double wantedZ;
 	@Unique private boolean microvoxel$lipJump;
 
+	//? if <1.21 {
+	/*@ModifyExpressionValue(method = "tick", at = {
+			@At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;maxUpStep()F"),
+			@At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getStepHeight()F", remap = false)
+	})
+	*///?} else {
 	@ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;maxUpStep()F"))
+	//?}
 	private float microvoxel$checkCarrierLip(float maxUpStep) {
 		microvoxel$lipJump = mob.horizontalCollision && TerrainNavigation.shouldJumpOverLip(mob, wantedX, wantedY, wantedZ);
 		return microvoxel$lipJump ? Float.NEGATIVE_INFINITY : maxUpStep;

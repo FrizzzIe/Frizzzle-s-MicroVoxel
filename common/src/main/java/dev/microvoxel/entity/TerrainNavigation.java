@@ -33,7 +33,7 @@ public final class TerrainNavigation {
 
 	/** Vanilla rounds low-height feet into the carrier cell; blocked carriers need the cell above them. */
 	public static int nodeY(Mob mob, int rounded) {
-		if (!mob.onGround() || mob.isInLiquid()) {
+		if (!mob.onGround() || mob.isInWaterOrBubble() || mob.isInLava()) {
 			return rounded;
 		}
 		BlockPos pos = mob.blockPosition();

@@ -17,7 +17,11 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 public final class BaseColumnGrid {
 	// The unit codec exposes vanilla's exact marker through its public interface.
 	private static final DensityFunctions.BeardifierOrMarker BEARDIFIER = (DensityFunctions.BeardifierOrMarker)
+			//? if >=1.21 {
 			DensityFunctions.BeardifierOrMarker.CODEC.codec().codec().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+			//?} else {
+			/*DensityFunctions.BeardifierOrMarker.CODEC.codec().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow(false, msg -> {});
+			*///?}
 	private final int width;
 	private final NoiseColumn[] columns;
 

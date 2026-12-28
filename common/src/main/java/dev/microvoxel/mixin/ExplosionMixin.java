@@ -52,12 +52,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Explosion.class)
 public class ExplosionMixin {
 	@Shadow @Final private Level level;
+	//? if <1.21 {
+	/*@Shadow @Final private Explosion.BlockInteraction blockInteraction;
+	@Shadow @Final private double x;
+	@Shadow @Final private double y;
+	@Shadow @Final private double z;
+	@Shadow @Final private float radius;
 
+	@Inject(method = "<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)V",
+			at = @At("TAIL"))
+	private void microvoxel$blast(CallbackInfo ci) {
+		if (level instanceof ServerLevel server) {
+			TerrainImpacts.explosion(server, (Explosion) (Object) this, blockInteraction, new net.minecraft.world.phys.Vec3(x, y, z), radius);
+		}
+	}
+	*///?} else {
 	@Inject(method = "<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)V",
 			at = @At("TAIL"))
 	private void microvoxel$blast(CallbackInfo ci) {
 		if (level instanceof ServerLevel server) TerrainImpacts.explosion(server, (Explosion) (Object) this);
 	}
+	//?}
 }
 
 //?}

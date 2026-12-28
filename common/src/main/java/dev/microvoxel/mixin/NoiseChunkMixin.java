@@ -61,8 +61,10 @@ public class NoiseChunkMixin implements OctantNoiseChunk {
 	private ErodedDensity.Field microvoxel$erosion;
 
 	// Before the router is wrapped, which is the first time anything is.
-	@Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseRouter;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
-	private void microvoxel$createErosion(CallbackInfo info, @Local(argsOnly = true) RandomState random, @Local(argsOnly = true) NoiseSettings noise,
+	// Uses @WrapOperation instead of @Inject so Sponge Mixin 0.8.5 (Forge 1.20.1) supports the constructor hook.
+	@WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseRouter;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
+	private NoiseRouter microvoxel$createErosionAndCaptureVeinToggle(NoiseRouter router, DensityFunction.Visitor visitor,
+			Operation<NoiseRouter> original, @Local(argsOnly = true) RandomState random, @Local(argsOnly = true) NoiseSettings noise,
 			@Local(argsOnly = true) NoiseGeneratorSettings settings) {
 		this.microvoxel$oreVeinsEnabled = settings.oreVeinsEnabled();
 		// The gullies are worn into the overworld's ground, not into terrain such as the nether's.
@@ -81,15 +83,12 @@ public class NoiseChunkMixin implements OctantNoiseChunk {
 				Arrays.fill(this.microvoxel$interpIds, -1);
 			}
 		}
-	}
-
-	@ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseRouter;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
-	private NoiseRouter microvoxel$captureVeinToggle(NoiseRouter router) {
-		DensityFunction vt = router.veinToggle();
+		NoiseRouter mapped = original.call(router, visitor);
+		DensityFunction vt = mapped.veinToggle();
 		if (vt instanceof NoiseInterpolatorAccessor acc) {
 			this.microvoxel$veinToggle = acc;
 		}
-		return router;
+		return mapped;
 	}
 
 	@Shadow @Final private Map<DensityFunction, DensityFunction> wrapped;

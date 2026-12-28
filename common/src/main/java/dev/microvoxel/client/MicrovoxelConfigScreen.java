@@ -358,9 +358,18 @@ public final class MicrovoxelConfigScreen extends Screen {
 		scrollbarThumbRect.set(trackX, thumbY, SCROLLBAR_W, thumbH);
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public void renderBackground(GuiGraphics g) {
+		super.renderBackground(g);
+		renderBackdropChrome(g);
+	}
+	private void renderBackdropChrome(GuiGraphics g) {
+	*///?} else {
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.renderBackground(g, mouseX, mouseY, partialTick);
+	//?}
 		g.fill(0, 0, width, height, C_BACKDROP);
 
 		// Main shell backdrop + frame
@@ -393,6 +402,9 @@ public final class MicrovoxelConfigScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		//? if <1.21 {
+		/*renderBackground(g);
+		*///?}
 		super.render(g, mouseX, mouseY, partialTick);
 
 		updateHoveredOption(mouseX, mouseY);
@@ -1195,6 +1207,21 @@ public final class MicrovoxelConfigScreen extends Screen {
 	}
 	//?}
 
+	//? if <1.21 {
+	/*@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+		if (!compact && isInside(mouseX, mouseY, inspectorX, bodyY, inspectorW, bodyH) && inspectorMaxScroll > 0) {
+			inspectorScroll = Math.clamp(inspectorScroll - scrollY * 18.0, 0, inspectorMaxScroll);
+			return true;
+		}
+		if (isInside(mouseX, mouseY, listX, bodyY, listW, bodyH) && maxScroll > 0) {
+			scrollOffset = Math.clamp(scrollOffset - scrollY * 22.0, 0, maxScroll);
+			updateScrollbarGeometry();
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollY);
+	}
+	*///?} else {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (!compact && isInside(mouseX, mouseY, inspectorX, bodyY, inspectorW, bodyH) && inspectorMaxScroll > 0) {
@@ -1208,6 +1235,7 @@ public final class MicrovoxelConfigScreen extends Screen {
 		}
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
+	//?}
 
 	@Override
 	public boolean shouldCloseOnEsc() {

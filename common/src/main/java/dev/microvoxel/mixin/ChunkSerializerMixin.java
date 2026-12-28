@@ -72,10 +72,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+//? if >=1.21 {
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+//?}
 
 @Mixin(ChunkSerializer.class)
 public class ChunkSerializerMixin {
+	//? if >=1.21 {
 	@WrapMethod(method = "read")
 	private static ProtoChunk microvoxel$read(ServerLevel level, PoiManager poi, RegionStorageInfo storage, ChunkPos pos, CompoundTag tag,
 			Operation<ProtoChunk> original) {
@@ -85,6 +88,17 @@ public class ChunkSerializerMixin {
 		TerrainRecovery.recover(level, chunk);
 		return chunk;
 	}
+	//?} else {
+	/*@WrapMethod(method = "read")
+	private static ProtoChunk microvoxel$read(ServerLevel level, PoiManager poi, ChunkPos pos, CompoundTag tag,
+			Operation<ProtoChunk> original) {
+		ProtoChunk chunk = original.call(level, poi, pos, tag);
+		TerrainStorage.read(chunk, tag);
+		TerrainRecovery.inspect(chunk, TerrainStorage.isVerified(tag));
+		TerrainRecovery.recover(level, chunk);
+		return chunk;
+	}
+	*///?}
 
 	// RETURN callbacks after a cancellable callback (e.g. Tectonic's blending tag)
 	// can be skipped. Wrap the complete serializer, including its injected returns.

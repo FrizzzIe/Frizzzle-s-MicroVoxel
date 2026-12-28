@@ -1,4 +1,16 @@
 {
+  "1.20.1": {
+    "minecraft": "1.20.1",
+    "fabric_loader": "0.16.14",
+    "fabric_api": "0.92.2+1.20.1",
+    "forge": "1.20.1-47.4.0",
+    "mcp": "1.20.1",
+    "modmenu": "7.2.2",
+    "sodium": "mc1.20.1-0.5.13",
+    "indium": "1.0.36+mc1.20.1",
+    "embeddium": "0.3.31+mc1.20.1",
+    "java": 17
+  },
   "1.21": {
     "minecraft": "1.21",
     "fabric_loader": "0.20.1",

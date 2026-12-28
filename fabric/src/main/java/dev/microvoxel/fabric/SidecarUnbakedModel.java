@@ -105,9 +105,11 @@ final class SidecarUnbakedModel implements UnbakedModel {
 	//? if >=1.21.4 {
 	/*@Override public synchronized BakedModel bake(net.minecraft.client.renderer.block.model.TextureSlots textures, ModelBaker baker,
 			ModelState transform, boolean ambientOcclusion, boolean usesBlockLight, net.minecraft.client.renderer.block.model.ItemTransforms transforms) {
-	*///?} else {
+	*///?} else if >=1.21 {
 	@Override public synchronized BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState transform) {
-	//?}
+	//?} else {
+	/*@Override public synchronized BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState transform, ResourceLocation location) {
+	*///?}
 		if (baked == null) {
 			baked = new SidecarFabricModel(new SidecarModelSet(cache, baker.bake(base, BlockModelRotation.X0_Y0), state,
 					snow ? baker.bake(SNOW, BlockModelRotation.X0_Y0) : null, Blocks.SNOW.defaultBlockState()));

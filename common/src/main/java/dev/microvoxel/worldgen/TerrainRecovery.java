@@ -169,7 +169,12 @@ public final class TerrainRecovery {
 						ChunkPos startPos = new ChunkPos(reference);
 						var holder = ((ChunkMapAccessor) level.getChunkSource().chunkMap).microvoxel$visibleChunk(reference);
 						ChunkAccess startChunk = startPos.equals(owner.getPos()) ? owner
+								//? if >=1.21 {
 								: holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS);
+								//?} else {
+								/*: holder == null ? null : holder.getFutureIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS)
+										.getNow(net.minecraft.server.level.ChunkHolder.UNLOADED_CHUNK).left().orElse(null);
+								*///?}
 						if (startChunk == null) throw new MissingStructure();
 						StructureStart start = startChunk.getStartForStructure(structure);
 						if (start != null && start.isValid()) starts.add(start);

@@ -62,7 +62,7 @@ public abstract class PosturePlayerRendererMixin {
 			ci.cancel();
 		}
 	}
-	*///?} else {
+	*///?} else if >=1.21 {
 	@Inject(method = "setupRotations", at = @At("HEAD"), cancellable = true)
 	private void microvoxel$orientBody(AbstractClientPlayer player, PoseStack poses, float age, float bodyYaw, float partial, float scale, CallbackInfo ci) {
 		PlayerPosture posture = PlayerPosture.of(player);
@@ -74,7 +74,19 @@ public abstract class PosturePlayerRendererMixin {
 			ci.cancel();
 		}
 	}
-	//?}
+	//?} else {
+	/*@Inject(method = "setupRotations", at = @At("HEAD"), cancellable = true)
+	private void microvoxel$orientBody(AbstractClientPlayer player, PoseStack poses, float age, float bodyYaw, float partial, CallbackInfo ci) {
+		PlayerPosture posture = PlayerPosture.of(player);
+		if (posture.active() || posture.transitioning()) {
+			// Rotate around the torso, so a roll does not swing the whole model around the feet.
+			poses.translate(0, posture.modelCenter(partial), 0);
+			poses.mulPose(posture.modelRotation(partial));
+			poses.translate(0, -1, 0);
+			ci.cancel();
+		}
+	}
+	*///?}
 }
 
 //?}

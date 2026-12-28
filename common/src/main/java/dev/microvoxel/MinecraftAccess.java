@@ -52,12 +52,36 @@ return chunk.setBlockState(pos, state, false);
   //?}
  }
 
- public static boolean canManageWorld(net.minecraft.commands.CommandSourceStack source) {
+	public static boolean canManageWorld(net.minecraft.commands.CommandSourceStack source) {
   //? if >=1.21.11 {
   /*return net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).test(source);
   *///?} else {
   return source.hasPermission(2);
   //?}
  }
+
+	public static net.minecraft.resources.ResourceLocation id(String namespace, String path) {
+		//? if >=1.21 {
+		return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path);
+		//?} else {
+		/*return new net.minecraft.resources.ResourceLocation(namespace, path);
+		*///?}
+	}
+
+	public static net.minecraft.resources.ResourceLocation vanillaId(String path) {
+		//? if >=1.21 {
+		return net.minecraft.resources.ResourceLocation.withDefaultNamespace(path);
+		//?} else {
+		/*return new net.minecraft.resources.ResourceLocation(path);
+		*///?}
+	}
+
+	public static net.minecraft.resources.ResourceLocation parseId(String raw) {
+		//? if >=1.21 {
+		return net.minecraft.resources.ResourceLocation.parse(raw);
+		//?} else {
+		/*return new net.minecraft.resources.ResourceLocation(raw);
+		*///?}
+	}
 
 }

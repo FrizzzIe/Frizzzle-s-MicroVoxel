@@ -116,8 +116,12 @@ public final class StreamsRefinement {
 		private ChunkAccess neighbor(int x, int z, boolean writing) {
 			if (!level.hasChunk(x >> 4, z >> 4)) return null;
 			if (writing && level instanceof WorldGenRegion region) {
+				//? if >=1.21 {
 				int radius = ((WorldGenRegionAccessor) region).microvoxel$generatingStep().blockStateWriteRadius();
-				if (region.getCenter().getChessboardDistance(x >> 4, z >> 4) > radius) return null;
+				//?} else {
+				/*int radius = ((WorldGenRegionAccessor) region).microvoxel$writeRadiusCutoff();
+				*///?}
+				if (Math.max(Math.abs(region.getCenter().x - (x >> 4)), Math.abs(region.getCenter().z - (z >> 4))) > radius) return null;
 			}
 			return chunks.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), ignored -> level.getChunk(x >> 4, z >> 4));
 		}

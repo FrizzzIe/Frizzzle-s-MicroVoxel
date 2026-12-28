@@ -45,7 +45,7 @@ public final class SnowTerrainBlock extends TerrainCarrierBlock {
 	 * {@link #heal healed}.
 	 */
 	@Override
-	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		if (!state.getValue(PACKED) || state.getValue(TerrainCarrierBlock.SNOW) || !(level instanceof Level)) {
 			return super.getCollisionShape(state, level, pos, context);
 		}
@@ -55,27 +55,27 @@ public final class SnowTerrainBlock extends TerrainCarrierBlock {
 
 	/** Packed snow is healed in time, as any other block is ticked at random; and once one is, the rest of its trench. */
 	@Override
-	protected boolean isRandomlyTicking(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return state.getValue(PACKED) || super.isRandomlyTicking(state);
 	}
 
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (state.getValue(PACKED)) heal(state, level, pos);
 		else super.randomTick(state, level, pos, random);
 	}
 
 	@Override
-	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (state.getValue(PACKED)) heal(state, level, pos);
 		else super.tick(state, level, pos, random);
 	}
 
 	@Override
 	//? if >=1.21.2 {
-	/*	protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	/*	public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 	*///?} else {
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 	//?}
 		// A block of the same trench beside it was healed, or something else changed: either way it is to be healed.
 	//? if >=1.21.2 {

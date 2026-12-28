@@ -42,12 +42,12 @@ public class NetherTerrainBlock extends TerrainCarrierBlock implements Bonemeala
 	}
 
 	@Override
-	protected boolean isRandomlyTicking(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return nylium() || super.isRandomlyTicking(state);
 	}
 
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		super.randomTick(state, level, pos, random);
 		// As vanilla's nylium, only that a block put on it is all there is to see: the netherrack keeps its shape.
 		if (nylium() && TerrainFaceOcclusion.solidRender(level.getBlockState(pos.above()), level, pos.above())) {
@@ -55,10 +55,17 @@ public class NetherTerrainBlock extends TerrainCarrierBlock implements Bonemeala
 		}
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, boolean isClient) {
+		return nylium() && level.getBlockState(pos.above()).isAir();
+	}
+	*///?} else {
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
 		return nylium() && level.getBlockState(pos.above()).isAir();
 	}
+	//?}
 
 	@Override
 	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
@@ -89,8 +96,10 @@ public class NetherTerrainBlock extends TerrainCarrierBlock implements Bonemeala
 		//?}
 	}
 
+	//? if >=1.21 {
 	@Override
 	public Type getType() {
 		return Type.NEIGHBOR_SPREADER;
 	}
+	//?}
 }

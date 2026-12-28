@@ -116,7 +116,7 @@ public final class RockfallRenderer {
 					batch.dust[i] = true;
 					// Late viewers do not replay an old impact's dust burst.
 					if (age > track.end() + .25f || ++dustBursts > 16) continue;
-					Point p = track.points().getLast(); BlockPos origin = batch.payload.origin();
+					Point p = track.points().get(track.points().size() - 1); BlockPos origin = batch.payload.origin();
 					for (int j = 0; j < 3; j++) {
 						mc.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, batch.payload.material().defaultBlockState()),
 								origin.getX() + p.x(), origin.getY() + p.y() - .09, origin.getZ() + p.z(),
@@ -189,7 +189,7 @@ var sprite = mc.getBlockRenderer().getBlockModel(batch.payload.material().defaul
 		try {
 			int offset = count * 2;
 			for (int i = 0; i < count; i++) {
-				var track = batch.payload.tracks().get(i); Point first = track.points().getFirst(), second = track.points().get(1);
+				var track = batch.payload.tracks().get(i); Point first = track.points().get(0), second = track.points().get(1);
 				float launch = first.x() == second.x() && first.y() == second.y() && first.z() == second.z() ? second.time() : 0;
 				data.put(offset).put(track.points().size()).put(launch).put(track.end());
 				BlockPos pos = batch.payload.origin().offset((int) first.x(), (int) first.y(), (int) first.z());

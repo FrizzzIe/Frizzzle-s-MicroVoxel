@@ -54,11 +54,19 @@ public abstract class PlayerPostureMixin extends LivingEntity implements PlayerP
  }
 
 *///?} else {
+	//? if <1.21 {
+	/*@Inject(method = "defineSynchedData", at = @At("TAIL"))
+	private void microvoxel$definePosture(CallbackInfo ci) {
+		this.entityData.define(MICROVOXEL_CRAWL, false); this.entityData.define(MICROVOXEL_PRONE, false); this.entityData.define(MICROVOXEL_DIVING, false);
+		this.entityData.define(MICROVOXEL_QX, 0F); this.entityData.define(MICROVOXEL_QY, 0F); this.entityData.define(MICROVOXEL_QZ, 0F); this.entityData.define(MICROVOXEL_QW, 1F);
+	}
+	*///?} else {
 	@Inject(method = "defineSynchedData", at = @At("TAIL"))
 	private void microvoxel$definePosture(SynchedEntityData.Builder builder, CallbackInfo ci) {
 		builder.define(MICROVOXEL_CRAWL, false); builder.define(MICROVOXEL_PRONE, false); builder.define(MICROVOXEL_DIVING, false);
 		builder.define(MICROVOXEL_QX, 0F); builder.define(MICROVOXEL_QY, 0F); builder.define(MICROVOXEL_QZ, 0F); builder.define(MICROVOXEL_QW, 1F);
 	}
+	//?}
 
 	@Override public PlayerPosture microvoxel$posture() { return microvoxel$posture; }
 	@Override public boolean microvoxel$crawlRequested() { return entityData.get(MICROVOXEL_CRAWL); }
@@ -82,7 +90,17 @@ public abstract class PlayerPostureMixin extends LivingEntity implements PlayerP
 		if (microvoxel$posture.active()) ci.cancel();
 	}
 
-//? if <1.21.9 {
+//? if <1.21 {
+/*	@Inject(method = "getDimensions", at = @At("HEAD"), cancellable = true)
+	private void microvoxel$postureDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
+		if (pose == Pose.SWIMMING && microvoxel$posture != null && microvoxel$posture.active()) cir.setReturnValue(microvoxel$posture.dimensions());
+	}
+
+	@Inject(method = "getStandingEyeHeight", at = @At("HEAD"), cancellable = true)
+	private void microvoxel$postureEyeHeight(Pose pose, EntityDimensions dimensions, CallbackInfoReturnable<Float> cir) {
+		if (pose == Pose.SWIMMING && microvoxel$posture != null && microvoxel$posture.active()) cir.setReturnValue(microvoxel$posture.eyeHeight());
+	}
+*///?} else if <1.21.9 {
 	@Inject(method = "getDefaultDimensions", at = @At("HEAD"), cancellable = true)
 	private void microvoxel$postureDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
 		if (pose == Pose.SWIMMING && microvoxel$posture != null && microvoxel$posture.active()) cir.setReturnValue(microvoxel$posture.dimensions());

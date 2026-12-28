@@ -16,6 +16,25 @@ public final class TerrainPlantPicking {
 	private TerrainPlantPicking() {
 	}
 
+	public static BlockHitResult vanillaClip(BlockGetter level, ClipContext context) {
+		return BlockGetter.traverseBlocks(context.getFrom(), context.getTo(), context, (ctx, pos) -> {
+			var state = level.getBlockState(pos);
+			var fluid = level.getFluidState(pos);
+			Vec3 from = ctx.getFrom();
+			Vec3 to = ctx.getTo();
+			var blockShape = ctx.getBlockShape(state, level, pos);
+			BlockHitResult blockHit = level.clipWithInteractionOverride(from, to, pos, blockShape, state);
+			var fluidShape = ctx.getFluidShape(fluid, level, pos);
+			BlockHitResult fluidHit = fluidShape.clip(from, to, pos);
+			double d0 = blockHit == null ? Double.MAX_VALUE : ctx.getFrom().distanceToSqr(blockHit.getLocation());
+			double d1 = fluidHit == null ? Double.MAX_VALUE : ctx.getFrom().distanceToSqr(fluidHit.getLocation());
+			return d0 <= d1 ? blockHit : fluidHit;
+		}, ctx -> {
+			Vec3 diff = ctx.getFrom().subtract(ctx.getTo());
+			return BlockHitResult.miss(ctx.getTo(), net.minecraft.core.Direction.getNearest(diff.x, diff.y, diff.z), BlockPos.containing(ctx.getTo()));
+		});
+	}
+
 	public static BlockHitResult clip(BlockGetter level, ClipContext context, BlockHitResult original) {
 		if (((ClipContextAccessor) context).microvoxel$blockMode() != ClipContext.Block.OUTLINE) return original;
 		Vec3 from = context.getFrom();

@@ -1,7 +1,54 @@
 // Only the Minecraft-facing roots are processed. core/ remains ordinary, version-independent Java.
-def roots = ['api', 'common', 'fabric', 'neoforge']
+def roots = ['api', 'common', 'fabric', 'neoforge', 'forge'].findAll { rootProject.file("${it}/src").isDirectory() }
 def sources = roots.collect { rootProject.fileTree("${it}/src") }
 def destination = rootProject.layout.buildDirectory.dir("ports/${stonecutter.current.version}")
+
+// 1.20.1 compatibility replacements (canonical sources target 1.21.1).
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('ResourceLocation.fromNamespaceAndPath(', 'dev.microvoxel.MinecraftAccess.id(')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('ResourceLocation.withDefaultNamespace(', 'dev.microvoxel.MinecraftAccess.vanillaId(')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('ResourceLocation.parse(', 'dev.microvoxel.MinecraftAccess.parseId(')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('net.minecraft.world.level.chunk.status.ChunkStatus', 'net.minecraft.world.level.chunk.ChunkStatus')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('net.minecraft.world.level.pathfinder.PathType', 'net.minecraft.world.level.pathfinder.BlockPathTypes')
+}
+stonecutter.replacements.regex(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('\\bPathType\\b', 'BlockPathTypes')
+	reverse('\\bBlockPathTypes\\b', 'PathType')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('net.minecraft.network.protocol.common.custom.CustomPacketPayload', 'dev.microvoxel.net.CompatPayload')
+}
+stonecutter.replacements.regex(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('\\bCustomPacketPayload\\b', 'CompatPayload')
+	reverse('\\bCompatPayload\\b', 'CustomPacketPayload')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('net.minecraft.network.codec.StreamCodec', 'dev.microvoxel.net.CompatStreamCodec')
+}
+stonecutter.replacements.regex(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('\\bStreamCodec\\b', 'CompatStreamCodec')
+	reverse('\\bCompatStreamCodec\\b', 'StreamCodec')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('Math.clamp(', 'dev.microvoxel.MathCompat.clamp(')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('Math.TAU', 'dev.microvoxel.MathCompat.TAU')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('Long.expand(', 'dev.microvoxel.MathCompat.expand(')
+}
+stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '<1.21')) {
+	replace('Long.compress(', 'dev.microvoxel.MathCompat.compress(')
+}
 
 // Official names changed without changing the identity of these types.
 stonecutter.replacements.string(stonecutter.eval(stonecutter.current.version, '>=1.21.11')) {

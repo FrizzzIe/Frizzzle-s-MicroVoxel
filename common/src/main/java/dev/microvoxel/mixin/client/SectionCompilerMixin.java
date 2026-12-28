@@ -6,7 +6,9 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.microvoxel.client.model.CarrierVisGraph;
 import dev.microvoxel.terrain.block.TerrainCarrierBlock;
 import dev.microvoxel.terrain.block.TerrainFaceOcclusion;
+//? if >=1.21 {
 import net.minecraft.client.renderer.chunk.SectionCompiler;
+//?}
 import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -14,8 +16,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Feeds terrain carrier full/directed-sealed faces into vanilla SectionCompiler's VisGraph across 1.21.x. */
+/** Feeds terrain carrier full/directed-sealed faces into vanilla chunk compiler's VisGraph across versions. */
+//? if >=1.21 {
 @Mixin(SectionCompiler.class)
+//?} else {
+/*@Mixin(targets = "net.minecraft.client.renderer.chunk.ChunkRenderDispatcher$RenderChunk$RebuildTask")
+*///?}
 public class SectionCompilerMixin {
 	//? if >=1.21.6 {
 	/*	@WrapOperation(method = "compile*", require = 0,

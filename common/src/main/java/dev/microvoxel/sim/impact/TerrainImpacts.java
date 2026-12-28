@@ -143,6 +143,14 @@ return level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 	 * As an explosion is made: those of Point Blank take terrain away whether or not they break blocks, as their
 	 * own rule only keeps them from breaking whole ones, and others only if they break blocks.
 	 */
+	//? if <1.21 {
+	/*public static void explosion(ServerLevel level, Explosion explosion, Explosion.BlockInteraction interaction, Vec3 center, float radius) {
+		boolean breaks = interaction == Explosion.BlockInteraction.DESTROY || interaction == Explosion.BlockInteraction.DESTROY_WITH_DECAY;
+		if (!breaks && !explosion.getClass().getName().startsWith("com.vicmatskiv.pointblank.")) return;
+		Entity source = explosion.getIndirectSourceEntity();
+		blast(level, center, radius, source != null ? source : explosion.getDirectSourceEntity(), explosion);
+	}
+	*///?} else {
 	public static void explosion(ServerLevel level, Explosion explosion) {
 		Explosion.BlockInteraction interaction = explosion.getBlockInteraction();
 		boolean breaks = interaction == Explosion.BlockInteraction.DESTROY || interaction == Explosion.BlockInteraction.DESTROY_WITH_DECAY;
@@ -150,6 +158,7 @@ return level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 		Entity source = explosion.getIndirectSourceEntity();
 		blast(level, explosion.center(), explosion.radius(), source != null ? source : explosion.getDirectSourceEntity(), explosion);
 	}
+	//?}
 
 	private static void blast(ServerLevel level, Vec3 at, float radius, @Nullable Entity source, @Nullable Explosion explosion) {
 		if (!(radius > 0)) return;
@@ -246,7 +255,7 @@ return level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 				count += Long.bitCount(entry.getLongValue());
 			}
 			Vec3 at = impact.at;
-			SoundType sound = pieces.getFirst().material().getSoundType();
+			SoundType sound = pieces.get(0).material().getSoundType();
 			level.playSound(null, at.x, at.y, at.z, sound.getBreakSound(), SoundSource.BLOCKS,
 					Math.min(1, 0.25f + 0.04f * count) * sound.getVolume(), sound.getPitch() * (0.85f + level.random.nextFloat() * 0.3f));
 			BrokenPieces broken = new BrokenPieces(at, impact.direction, pieces);

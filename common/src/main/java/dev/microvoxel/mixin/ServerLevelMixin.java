@@ -24,19 +24,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21 {
 import net.minecraft.world.level.pathfinder.PathTypeCache;
+//?}
 
 /** The snow that falls while the game runs. */
 @Mixin(ServerLevel.class)
 public class ServerLevelMixin implements TerrainNavigationUpdates {
+	//? if >=1.21 {
 	@Shadow @Final private PathTypeCache pathTypesByPosCache;
+	//?}
 	@Shadow @Final private Set<Mob> navigatingMobs;
 	@Shadow private volatile boolean isUpdatingNavigations;
 
 	@Override
 	public void microvoxel$invalidateTerrainPaths(BlockPos pos) {
+		//? if >=1.21 {
 		pathTypesByPosCache.invalidate(pos);
 		pathTypesByPosCache.invalidate(pos.above());
+		//?}
 		if (navigatingMobs.isEmpty() || isUpdatingNavigations) return;
 		ArrayList<PathNavigation> paths = new ArrayList<>();
 		for (Mob mob : navigatingMobs) if (mob.getNavigation().shouldRecomputePath(pos)) paths.add(mob.getNavigation());
@@ -48,6 +54,7 @@ public class ServerLevelMixin implements TerrainNavigationUpdates {
 		}
 	}
 
+	//? if >=1.21 {
 	@Inject(method = "sendBlockUpdated", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/pathfinder/PathTypeCache;invalidate(Lnet/minecraft/core/BlockPos;)V", shift = At.Shift.AFTER))
 	private void microvoxel$invalidateCarrierAbove(BlockPos pos, BlockState oldState, BlockState newState, int flags, CallbackInfo ci) {
 		BlockPos above = pos.above();
@@ -55,8 +62,13 @@ public class ServerLevelMixin implements TerrainNavigationUpdates {
 			pathTypesByPosCache.invalidate(above);
 		}
 	}
+	//?}
 
+	//? if >=1.21 {
 	@WrapOperation(method = "tickPrecipitation", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+	//?} else {
+	/*@WrapOperation(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+	*///?}
 	private boolean microvoxel$snowOnOctants(ServerLevel level, BlockPos pos, BlockState state, Operation<Boolean> original) {
 		if (state == Blocks.SNOW.defaultBlockState() && CliffSnow.rejectsLayer(level, pos)) return false;
 		if (state == Blocks.SNOW.defaultBlockState() && OctantGround.snow(level, pos, Block.UPDATE_ALL)) {

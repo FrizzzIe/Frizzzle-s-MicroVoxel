@@ -86,7 +86,11 @@ public final class WorldgenProbe {
 		}
 		ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
 		ItemStack silkPickaxe = pickaxe.copy();
+		//? if >=1.21 {
 		silkPickaxe.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+		//?} else {
+		/*silkPickaxe.enchant(Enchantments.SILK_TOUCH, 1);
+		*///?}
 		requireDrop(level, pos, OctantBlocks.carrierOf(Blocks.STONE), pickaxe, Items.COBBLESTONE, 1);
 		requireDrop(level, pos, OctantBlocks.carrierOf(Blocks.STONE), silkPickaxe, Items.STONE, 1);
 		requireDrop(level, pos, OctantBlocks.carrierOf(Blocks.GRASS_BLOCK), ItemStack.EMPTY, Items.DIRT, 1);
@@ -106,7 +110,7 @@ public final class WorldgenProbe {
 
 	private static void requireDrop(ServerLevel level, BlockPos pos, Block block, ItemStack tool, Item item, int count) {
 		var drops = Block.getDrops(block.defaultBlockState(), level, pos, null, null, tool);
-		require(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == count, "mining drops of " + block + ": " + drops);
+		require(drops.size() == 1 && drops.get(0).is(item) && drops.get(0).getCount() == count, "mining drops of " + block + ": " + drops);
 	}
 
 	private static void require(boolean passed, String check) {

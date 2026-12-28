@@ -103,7 +103,12 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	private static BlockBehaviour.Properties properties(Block base, Block item, boolean drops) {
-		BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(base).forceSolidOn().dynamicShape().pushReaction(PushReaction.BLOCK)
+		//? if >=1.21 {
+		BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(base)
+		//?} else {
+		/*BlockBehaviour.Properties properties = BlockBehaviour.Properties.copy(base)
+		*///?}
+				.forceSolidOn().dynamicShape().pushReaction(PushReaction.BLOCK)
 				.isValidSpawn((state, level, pos, type) -> TerrainMobRules.canSpawn(state, base.defaultBlockState(), level, pos, type))
 				.isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
 		int light = base.defaultBlockState().getLightEmission();
@@ -174,7 +179,7 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		long mask = mask(level, pos);
 		if (state.getValue(TerrainCarrierBlock.SNOW)) return QuarterVoxelShapes.withSnow(mask, OctantGround.snowSupport(level, pos.below()));
 		// One that looks finer than its cells is as solid as it looks.
@@ -184,12 +189,12 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 
 	//? if >=1.21.2 {
 	/*	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	public VoxelShape getOcclusionShape(BlockState state) {
 		return Shapes.empty();
 	}
 	*///?} else {
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+	public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
 		// A state-only cache cannot know this carrier's shape. Claim no coverage,
 		// rather than cache the full-cube representative used for item displays.
 		if (level == EmptyBlockGetter.INSTANCE) return Shapes.empty();
@@ -198,14 +203,14 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 
 	//?}
 	@Override
-	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+	public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
 		// Light/AO queries need only this verdict, not the union of every quarter collision box.
 		return state.getValue(TerrainCarrierBlock.SNOW) ? super.isCollisionShapeFullBlock(state, level, pos)
 				: hasCollision && mask(level, pos) == QuarterMask.FULL;
 	}
 
 	@Override
-	protected boolean useShapeForLightOcclusion(BlockState state) {
+	public boolean useShapeForLightOcclusion(BlockState state) {
 		return true;
 	}
 
@@ -215,13 +220,21 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	protected FluidState getFluidState(BlockState state) {
+	public FluidState getFluidState(BlockState state) {
 		if (state.getValue(TerrainCarrierBlock.WATERLOGGED)) {
 			return waterFluid(state.getValue(WATER_LEVEL));
 		}
 		return state.getValue(LAVALOGGED) ? Fluids.LAVA.getSource(false) : super.getFluidState(state);
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+		if (state.getValue(LAVALOGGED)) return false;
+		if (fluid == Fluids.WATER && state.getValue(TerrainCarrierBlock.WATERLOGGED) && state.getValue(WATER_LEVEL) > 0) return true;
+		return SimpleWaterloggedBlock.super.canPlaceLiquid(level, pos, state, fluid);
+	}
+	*///?} else {
 	@Override
 	public boolean canPlaceLiquid(//? if >=1.21.5 {
 /*@Nullable net.minecraft.world.entity.LivingEntity player, BlockGetter level
@@ -233,6 +246,7 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 		if (fluid == Fluids.WATER && state.getValue(TerrainCarrierBlock.WATERLOGGED) && state.getValue(WATER_LEVEL) > 0) return true;
 		return SimpleWaterloggedBlock.super.canPlaceLiquid(player, level, pos, state, fluid);
 	}
+	//?}
 
 	@Override
 	public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
@@ -247,6 +261,17 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 		return SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluid);
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public ItemStack pickupBlock(LevelAccessor level, BlockPos pos, BlockState state) {
+		if (!state.getValue(LAVALOGGED)) {
+			if (state.getValue(TerrainCarrierBlock.WATERLOGGED) && state.getValue(WATER_LEVEL) > 0) return ItemStack.EMPTY;
+			return SimpleWaterloggedBlock.super.pickupBlock(level, pos, state);
+		}
+		level.setBlock(pos, state.setValue(LAVALOGGED, false), Block.UPDATE_ALL);
+		return new ItemStack(Items.LAVA_BUCKET);
+	}
+	*///?} else {
 	@Override
 	public ItemStack pickupBlock(//? if >=1.21.5 {
 /*@Nullable net.minecraft.world.entity.LivingEntity player, LevelAccessor level
@@ -261,12 +286,13 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 		level.setBlock(pos, state.setValue(LAVALOGGED, false), Block.UPDATE_ALL);
 		return new ItemStack(Items.LAVA_BUCKET);
 	}
+	//?}
 
 	@Override
 	//? if >=1.21.2 {
-	/*	protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	/*	public BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 	*///?} else {
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 	//?}
 		if (state.getValue(TerrainCarrierBlock.WATERLOGGED) && state.getValue(WATER_LEVEL) == 0) {
 		//? if >=1.21.2 {
@@ -312,7 +338,7 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
 		// The water may have been taken from it and nothing next to it have changed.
 		if (dead != null && dry(state, level, pos)) {
 			level.scheduleTick(pos, this, 60 + level.getRandom().nextInt(40));
@@ -320,7 +346,7 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (dead != null && dry(state, level, pos)) {
 			// As it was, but dead.
 			TerrainEdits.set(level, pos, dead.state(false), TerrainStorage.mask(level, pos));
@@ -341,12 +367,12 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
-	protected boolean isRandomlyTicking(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return state.getValue(TerrainCarrierBlock.SNOW);
 	}
 
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		// With enough light from blocks, as vanilla's snow melts.
 		if (state.getValue(TerrainCarrierBlock.SNOW) && level.getBrightness(LightLayer.BLOCK, pos) > 11) {
 			level.setBlockAndUpdate(pos, state.setValue(TerrainCarrierBlock.SNOW, false));
@@ -359,6 +385,9 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 	}
 
 	@Override
+	//? if <1.21 {
+	/*public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+	*///?} else {
 	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state
 //? if >=1.21.4 {
 /*, boolean includeData
@@ -366,6 +395,7 @@ public class TerrainCarrierBlock extends Block implements SimpleWaterloggedBlock
 
 //?}
 ) {
+	//?}
 		return new ItemStack(item);
 	}
 }
