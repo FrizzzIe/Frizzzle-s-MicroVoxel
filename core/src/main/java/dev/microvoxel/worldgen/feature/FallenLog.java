@@ -103,7 +103,7 @@ public final class FallenLog {
 			case PINE -> height < 64 ? 3 : height < 96 ? 3 + shape.pick(0.5) : 4 + shape.pick(0.4);
 		};
 		double thick = TreeShape.thick(width), thin = Math.max(1, thick * shape.between(0.62, 0.88));
-		double length = Math.clamp(height * shape.between(0.45, 0.8), 14, 40);
+		double length = dev.microvoxel.MathCompat.clamp(height * shape.between(0.45, 0.8), 14, 40);
 		footX = 2 + (width % 2 == 0 ? 0 : random.nextBoolean() ? 0.5 : -0.5);
 		footZ = 2 + (width % 2 == 0 ? 0 : random.nextBoolean() ? 0.5 : -0.5);
 		stood = ground.top(TreeShape.floor(footX), TreeShape.floor(footZ));
@@ -146,10 +146,10 @@ public final class FallenLog {
 	@Nullable
 	private Pose choose(double length, double thick, double thin, boolean stump, boolean propped) {
 		List<Pose> all = new ArrayList<>(), clear = new ArrayList<>();
-		double turn = shape.between(0, Math.TAU);
+		double turn = shape.between(0, dev.microvoxel.MathCompat.TAU);
 		int ways = 12;
 		for (int way = 0; way < ways; way++) {
-			double towards = turn + Math.TAU * way / ways + shape.between(-0.2, 0.2), alongX = Math.cos(towards), alongZ = Math.sin(towards);
+			double towards = turn + dev.microvoxel.MathCompat.TAU * way / ways + shape.between(-0.2, 0.2), alongX = Math.cos(towards), alongZ = Math.sin(towards);
 			// On the stump, past it, or about where the tree was.
 			double back = propped ? thick * 0.4 : stump ? -thick - shape.between(2, 7) : length * shape.between(0.3, 0.7);
 			double aside = propped ? 0 : shape.between(-2.5, 2.5);
@@ -210,7 +210,7 @@ public final class FallenLog {
 			for (int cellZ = TreeShape.floor(Math.min(z, endZ) - reach); cellZ <= lastZ; cellZ++) {
 				for (int cellX = TreeShape.floor(Math.min(x, endX) - reach); cellX <= lastX; cellX++) {
 					double offX = cellX + 0.5 - x, offZ = cellZ + 0.5 - z, along = offX * alongX + offZ * alongZ, side = offZ * alongX - offX * alongZ;
-					double radius = thick + (thin - thick) * Math.clamp(along / length, 0, 1), high = radius * radius - side * side;
+					double radius = thick + (thin - thick) * dev.microvoxel.MathCompat.clamp(along / length, 0, 1), high = radius * radius - side * side;
 					if (along < -0.25 || along > length + 0.25 || high < 0) {
 						continue;
 					}
@@ -222,7 +222,7 @@ public final class FallenLog {
 					if (high < 0.25) {
 						continue;
 					}
-					int i = Math.clamp(Math.round(along * count / length), 0, count);
+					int i = dev.microvoxel.MathCompat.clamp(Math.round(along * count / length), 0, count);
 					double least = top + stretch * Math.sqrt(high), cut = Math.abs(lean) * radius;
 					if (!(bare[i] >= least)) {
 						bare[i] = least;
@@ -311,7 +311,7 @@ public final class FallenLog {
 					double offX = x + 0.5 - pose.x, offY = y + 0.5 - pose.from, offZ = z + 0.5 - pose.z;
 					double along = offX * alongX + offY * up + offZ * alongZ;
 					double side = offX * sideX + offZ * sideZ, over = offX * overX + offY * level + offZ * overZ;
-					double radius = thick + (thin - thick) * Math.clamp(along / far, 0, 1), away = side * side + over * over;
+					double radius = thick + (thin - thick) * dev.microvoxel.MathCompat.clamp(along / far, 0, 1), away = side * side + over * over;
 					if (away > radius * radius || hollow && radius > 1.25 && away < (radius - 1.25) * (radius - 1.25)) {
 						continue;
 					}

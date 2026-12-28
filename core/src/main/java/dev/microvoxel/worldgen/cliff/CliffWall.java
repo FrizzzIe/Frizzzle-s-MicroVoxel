@@ -159,7 +159,7 @@ public final class CliffWall {
 		// A distant coarse facet must never authorize a deep triangular wedge through the mountain.
 		double agreement = smooth((12 - Math.abs(fit)) / 4);
 		double seam = joint(x, y, z, nx, nz);
-		double cut = Math.clamp(fit + (3 + seam) * horizontal / inward, 0, CUT - 0.25);
+		double cut = dev.microvoxel.MathCompat.clamp(fit + (3 + seam) * horizontal / inward, 0, CUT - 0.25);
 		return cut * agreement * steep(horizontal / Math.max(1E-8, Math.abs(fieldY)));
 	}
 
@@ -273,7 +273,7 @@ public final class CliffWall {
 	private double unit(long value, long salt) { return (CliffRelief.hash(value, seed, 0, salt) >>> 11) * 0x1.0p-53; }
 	private static long key(int x, int y, int z) { return (x & 0xFFFFFFL) | (z & 0xFFFFFFL) << 24 | (y & 0xFFFFL) << 48; }
 	private static long mix64(long key) { return (key ^ key >>> 33) * 0xC2B2AE3D27D4EB4FL; }
-	private static double smooth(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+	private static double smooth(double t) { t = dev.microvoxel.MathCompat.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 	private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
 
 	private static final class Cache {

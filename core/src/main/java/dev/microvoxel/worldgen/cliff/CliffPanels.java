@@ -44,7 +44,7 @@ public final class CliffPanels {
 		// Nothing is cut by a facet that does not fit or is not steep, however far it is set back.
 		if (steepness == 0 || fit == 0) return 0;
 		double setback = (0.45 + joint(x, y, z)) * geology.structureStrength(x, z);
-		double cut = Math.clamp(error + setback * horizontal / inward, 0, CUT) * steepness * fit;
+		double cut = dev.microvoxel.MathCompat.clamp(error + setback * horizontal / inward, 0, CUT) * steepness * fit;
 		if (!(cut > 0)) return 0;
 		// Taper below crests; the coarse facet alone cannot establish that a thin summit has enough rock.
 		double roof = envelope.sample(x + inX * (cut + 3), y + 6, z + inZ * (cut + 3));
@@ -113,6 +113,6 @@ public final class CliffPanels {
 
 	record Field(double value, double x, double y, double z) { }
 	private double unit(long value, long salt) { return (CliffRelief.hash(value, seed, 0, salt) >>> 11) * 0x1.0p-53; }
-	private static double smooth(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+	private static double smooth(double t) { t = dev.microvoxel.MathCompat.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 	private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
 }

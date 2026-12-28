@@ -228,7 +228,7 @@ public final class CaveRelief {
 			// A stone lying about, or a knob.
 			relief = Math.max(relief, 0.25);
 		}
-		return Math.clamp(relief * amount, -CARVE, REACH);
+		return dev.microvoxel.MathCompat.clamp(relief * amount, -CARVE, REACH);
 	}
 
 	/** Something between nothing and one that changes evenly from place to place, and is another a block on. */

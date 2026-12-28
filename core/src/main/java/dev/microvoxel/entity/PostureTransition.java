@@ -21,7 +21,7 @@ public final class PostureTransition {
 	}
 
 	private float blend(float partial) {
-		float t = Math.clamp((oldAge + (age - oldAge) * partial) / DURATION, 0, 1);
+		float t = dev.microvoxel.MathCompat.clamp((oldAge + (age - oldAge) * partial) / DURATION, 0, 1);
 		return t * t * (3 - 2 * t);
 	}
 

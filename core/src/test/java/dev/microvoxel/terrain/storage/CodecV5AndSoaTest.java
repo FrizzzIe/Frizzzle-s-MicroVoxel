@@ -88,7 +88,7 @@ class CodecV5AndSoaTest {
 					int baseH = 2 + ((idx & 15) / 4);
 					for (int z = 0; z < 8; z++) {
 						for (int x = 0; x < 8; x++) {
-							int h = Math.clamp(baseH + ((x + z) / 5), 1, 7);
+							int h = dev.microvoxel.MathCompat.clamp(baseH + ((x + z) / 5), 1, 7);
 							for (int y = 0; y < h; y++) layers[y] |= 1L << (x + 8 * z);
 						}
 					}

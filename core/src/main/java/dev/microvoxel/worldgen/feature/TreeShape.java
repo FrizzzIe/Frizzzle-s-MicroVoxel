@@ -187,7 +187,7 @@ public final class TreeShape {
 				new double[] { 0.35, 0.3 }, large ? 0.6 : 0.35, false);
 		double from = between(0.3, 0.48);
 		int limbs = large ? 6 + random.nextInt(4) : 4 + random.nextInt(3);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			Stem stem = stems[limb % stems.length];
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.94 - from) * up;
@@ -201,7 +201,7 @@ public final class TreeShape {
 		}
 		if (random.nextDouble() < 0.3) {
 			// What is left of a limb that the tree has lost.
-			bough(stems[0], from * between(0.5, 0.9), between(0, Math.TAU), between(0.1, 0.6), between(3, 6), 0.6, 0, 0, 0, 0);
+			bough(stems[0], from * between(0.5, 0.9), between(0, dev.microvoxel.MathCompat.TAU), between(0.1, 0.6), between(3, 6), 0.6, 0, 0, 0, 0);
 		}
 	}
 
@@ -210,7 +210,7 @@ public final class TreeShape {
 		Stem[] stems = trunk(width, 0.4, 1.2, 0.18, 0.6, 1, 1.1, 0.08, new double[] { 0.6, 0.3 }, 0.2, false);
 		double from = between(0.38, 0.55);
 		int limbs = 5 + random.nextInt(4);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			Stem stem = stems[limb % stems.length];
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.96 - from) * up;
@@ -231,11 +231,11 @@ public final class TreeShape {
 		int width = giant ? height > 100 ? 8 : 7 + random.nextInt(2) : height < 44 ? pick(0.4) + 3 : pick(0.25, 0.55) + 3;
 		Stem stem = trunk(width, giant ? 0.16 : 0.22, 1, 0.07, 0.3, giant ? 0.35 : 0.6, 0.25, 0,
 				giant ? new double[] { 0.1, 0.3 } : new double[] { 0.4, 0.35 }, giant ? 0.7 : 0.35, false)[0];
-		double from = Math.clamp(1 - crown + between(-0.05, 0.05), 0.1, 0.75);
-		double longest = giant ? Math.clamp(height * between(0.16, 0.22), 12, 20) : Math.clamp(height * between(0.2, 0.28), 6, 13);
+		double from = dev.microvoxel.MathCompat.clamp(1 - crown + between(-0.05, 0.05), 0.1, 0.75);
+		double longest = giant ? dev.microvoxel.MathCompat.clamp(height * between(0.16, 0.22), 12, 20) : dev.microvoxel.MathCompat.clamp(height * between(0.2, 0.28), 6, 13);
 		// A tree that has branches at its top only is not a cone: they are of a length.
 		double evenness = from > 0.45 ? 0.5 : 0.9;
-		double turn = between(0, Math.TAU), top = stem.y[stem.last()];
+		double turn = between(0, dev.microvoxel.MathCompat.TAU), top = stem.y[stem.last()];
 		for (double y = top * from; y < top - 5;) {
 			double at = y / top, down = (1 - at) / (1 - from);
 			double reach = 1.5 + longest * Math.pow(down, evenness);
@@ -244,7 +244,7 @@ public final class TreeShape {
 			// The needles are a layer out past the ends of its branches, so that there is no way in to the trunk
 			// between them: a block that has a branch in it has no leaves.
 			for (int branch = 0; branch < branches; branch++) {
-				bough(stem, at, turn + Math.TAU * branch / branches + between(-0.3, 0.3), between(-0.3, -0.05), reach * between(0.4, 0.65),
+				bough(stem, at, turn + dev.microvoxel.MathCompat.TAU * branch / branches + between(-0.3, 0.3), between(-0.3, -0.05), reach * between(0.4, 0.65),
 						giant && down > 0.6 ? 0.9 : 0.5, between(0.15, 0.5), 0, 0, 0);
 			}
 			double x = at(stem.x, at), z = at(stem.z, at), wide = reach / 4 + 0.55;
@@ -262,7 +262,7 @@ public final class TreeShape {
 		leaf(stem.x[stem.last()], top + 2, stem.z[stem.last()], 0.8, 1.3);
 		if (from > 0.3) {
 			for (int stub = 2 + random.nextInt(4); stub > 0; stub--) {
-				bough(stem, from * between(0.35, 0.95), between(0, Math.TAU), between(-0.2, 0.2), between(2, 5), 0.5, 0, 0, 0, 0);
+				bough(stem, from * between(0.35, 0.95), between(0, dev.microvoxel.MathCompat.TAU), between(-0.2, 0.2), between(2, 5), 0.5, 0, 0, 0, 0);
 			}
 		}
 	}
@@ -292,7 +292,7 @@ public final class TreeShape {
 		int last = stem.last();
 		double from = giant ? between(0.58, 0.7) : between(0.66, 0.78);
 		int limbs = giant ? 6 + random.nextInt(4) : 4 + random.nextInt(3);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.93 - from) * up;
 			turn += 2.4 + between(-0.4, 0.4);
@@ -312,7 +312,7 @@ public final class TreeShape {
 			// The few that it has kept on the way up, each with a tuft of its own.
 			for (int low = 1 + random.nextInt(3); low > 0; low--) {
 				double at = between(0.3, from - 0.06);
-				bough(stem, at, between(0, Math.TAU), between(0.1, 0.5), radius(stem, at) + between(5, 10), between(0.8, 1.1), between(0.2, 0.5), 0,
+				bough(stem, at, between(0, dev.microvoxel.MathCompat.TAU), between(0.1, 0.5), radius(stem, at) + between(5, 10), between(0.8, 1.1), between(0.2, 0.5), 0,
 						between(1.4, 1.9), between(0.6, 0.75));
 			}
 		} else {
@@ -329,7 +329,7 @@ public final class TreeShape {
 	 */
 	private void pads(Stem[] stems, double from, int limbs) {
 		boolean giant = size == 2;
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			Stem stem = stems[limb % stems.length], other = stems[(limb + 1) % stems.length];
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.9 - from) * up;
@@ -346,7 +346,7 @@ public final class TreeShape {
 			if (giant || stems.length == 1) {
 				// A few short ones under the pad of the top, which is the widest.
 				for (int rib = (giant ? 3 : 2) + random.nextInt(2); rib > 0; rib--) {
-					turn += Math.TAU / 3 + between(-0.5, 0.5);
+					turn += dev.microvoxel.MathCompat.TAU / 3 + between(-0.5, 0.5);
 					bough(stem, between(0.9, 0.97), turn, between(0.2, 0.6), giant ? between(7, 11) : between(3.5, 6), giant ? 0.9 : 0.6, between(-0.4, -0.1), 0,
 							giant ? between(2.2, 2.9) : between(1.7, 2.2), between(0.45, 0.55));
 				}
@@ -361,7 +361,7 @@ public final class TreeShape {
 		Stem[] stems = trunk(width, 0.5, 1.3, 0.28, 0.35, 0.8, 1, 0.25, new double[] { 0.5, 0.3 }, 0.25, false);
 		double from = between(0.5, 0.62);
 		int limbs = 3 + random.nextInt(3);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			Stem stem = stems[limb % stems.length];
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.92 - from) * up;
@@ -380,7 +380,7 @@ public final class TreeShape {
 		Stem stem = trunk(width, 0.6, 1.6, 0.15, 0.4, 0.8, 0.6, 0, new double[] { 0.25, 0.35 }, 0.9, false)[0];
 		double from = between(0.38, 0.5);
 		int limbs = 7 + random.nextInt(4);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.85 - from) * up;
 			turn += 2.4 + between(-0.4, 0.4);
@@ -397,7 +397,7 @@ public final class TreeShape {
 		Stem[] stems = trunk(width, 0.5, 1.3, 0.2, 0.45, 0.8, 1, 0.2, new double[] { 0.4, 0.35 }, 0.3, false);
 		double from = between(0.3, 0.42);
 		int limbs = 3 + random.nextInt(3);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			Stem stem = stems[limb % stems.length];
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.8 - from) * up;
@@ -416,7 +416,7 @@ public final class TreeShape {
 		Stem stem = trunk(pick(0.75) + 3, 0.5, 1.2, 1, 0, 1.1, 0.8, 0, new double[] { 0.5, 0.3 }, 0.2, false)[0];
 		double from = between(0.45, 0.6);
 		int limbs = 2 + random.nextInt(3);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int limb = 0; limb < limbs; limb++) {
 			double up = (limb + between(0.1, 0.9)) / limbs, at = from + (0.92 - from) * up;
 			turn += 2.4 + between(-0.5, 0.5);
@@ -430,15 +430,15 @@ public final class TreeShape {
 		double thick = thick(width), footX = width % 2 == 0 ? 2 : 2.5, footZ = footX;
 		// It stands over the water on its roots, and its trunk does not come down to the ground.
 		double lift = Math.min(26, height * between(0.2, 0.34)), top = height - lift;
-		double towards = between(0, Math.TAU), lean = Math.min(FARTHEST, top * (random.nextDouble() < 0.3 ? between(0.25, 0.5) : between(0, 0.12)));
-		double strayX = between(0, Math.TAU), strayZ = between(0, Math.TAU), stray = between(0.3, 1);
+		double towards = between(0, dev.microvoxel.MathCompat.TAU), lean = Math.min(FARTHEST, top * (random.nextDouble() < 0.3 ? between(0.25, 0.5) : between(0, 0.12)));
+		double strayX = between(0, dev.microvoxel.MathCompat.TAU), strayZ = between(0, dev.microvoxel.MathCompat.TAU), stray = between(0.3, 1);
 		int count = (int) Math.ceil(top / 1.5);
 		Stem stem = new Stem(new double[count + 1], new double[count + 1], new double[count + 1], new double[count + 1]);
 		for (int i = 0; i <= count; i++) {
 			double t = (double) i / count, out = lean * Math.pow(t, 1.4);
 			stem.y[i] = lift + top * t;
-			stem.x[i] = footX + Math.cos(towards) * out + stray * t * Math.sin(Math.TAU * t + strayX);
-			stem.z[i] = footZ + Math.sin(towards) * out + stray * t * Math.sin(Math.TAU * t + strayZ);
+			stem.x[i] = footX + Math.cos(towards) * out + stray * t * Math.sin(dev.microvoxel.MathCompat.TAU * t + strayX);
+			stem.z[i] = footZ + Math.sin(towards) * out + stray * t * Math.sin(dev.microvoxel.MathCompat.TAU * t + strayZ);
 			stem.radius[i] = Math.max(0.5, thick * (1 - 0.5 * Math.pow(t, 1.2)));
 		}
 		for (int i = 0; i < count; i++) {
@@ -448,10 +448,10 @@ public final class TreeShape {
 		limb(footX, -UNDER, footZ, 0.75, footX, Math.min(lift, 4), footZ, 0.75, true);
 		limb(footX, Math.min(lift, 4), footZ, 0.75, footX, lift, footZ, Math.min(thick, 1.2), false);
 		int roots = 5 + random.nextInt(4);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int root = 0; root < roots; root++) {
 			// Out of the trunk or of the root under it, in an arch, and down into the ground some way off.
-			double way = turn + Math.TAU * root / roots + between(-0.35, 0.35), from = lift * between(0.45, 1.25), far = thick + lift * between(0.35, 0.75) + between(1, 3);
+			double way = turn + dev.microvoxel.MathCompat.TAU * root / roots + between(-0.35, 0.35), from = lift * between(0.45, 1.25), far = thick + lift * between(0.35, 0.75) + between(1, 3);
 			double along = Math.max(0, (from - lift) / top), startX = from < lift ? footX : at(stem.x, along), startZ = from < lift ? footZ : at(stem.z, along);
 			double kneeX = startX + Math.cos(way) * far * 0.6, kneeZ = startZ + Math.sin(way) * far * 0.6, endX = startX + Math.cos(way) * far, endZ = startZ + Math.sin(way) * far;
 			double thickness = between(0.6, 0.8), knee = from * between(0.7, 0.9);
@@ -480,8 +480,8 @@ public final class TreeShape {
 		int width = height < 64 ? 3 : height < 96 ? 3 + pick(0.5) : 4 + pick(0.4);
 		Stem stem = trunk(width, 0.15, 0.9, 0.05, 0.3, 0.4, 0.3, 0, new double[] { 0.35, 0.4 }, 0.3, false)[0];
 		double top = stem.y[stem.last()], from = between(0.04, 0.14);
-		double longest = Math.clamp(height * between(0.25, 0.3), 8, 30);
-		double turn = between(0, Math.TAU);
+		double longest = dev.microvoxel.MathCompat.clamp(height * between(0.25, 0.3), 8, 30);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		// The lowest are some way up, as they hang.
 		for (double y = Math.max(top * from, 9); y < top - 4;) {
 			// Down from the top, as far as the lowest whorl.
@@ -490,7 +490,7 @@ public final class TreeShape {
 			int branches = 3 + random.nextInt(3);
 			turn += between(0.5, 1.3);
 			for (int branch = 0; branch < branches; branch++) {
-				branch(stem, at, turn + Math.TAU * branch / branches + between(-0.25, 0.25), reach * between(0.7, 1.08), down);
+				branch(stem, at, turn + dev.microvoxel.MathCompat.TAU * branch / branches + between(-0.25, 0.25), reach * between(0.7, 1.08), down);
 			}
 			// Closer together at the top, which has grown less in a year.
 			y += between(6, 9) - 2 * (1 - down);
@@ -498,12 +498,12 @@ public final class TreeShape {
 		// The leader, and a tuft of needles about it.
 		double x = stem.x[stem.last()], z = stem.z[stem.last()];
 		for (int twig = 2 + random.nextInt(2); twig > 0; twig--) {
-			turn += Math.TAU / 3 + between(-0.4, 0.4);
+			turn += dev.microvoxel.MathCompat.TAU / 3 + between(-0.4, 0.4);
 			branch(stem, 1 - between(1.5, 3.5) / top, turn, between(2, 3.5), 0);
 		}
 		if (random.nextDouble() < 0.4) {
 			// It has bent over, and grows out to the side.
-			double way = between(0, Math.TAU), tilt = Math.PI / 2 - between(0.1, 0.3), y = top;
+			double way = between(0, dev.microvoxel.MathCompat.TAU), tilt = Math.PI / 2 - between(0.1, 0.3), y = top;
 			leaf(x, top - 1.5, z, 0.6, 0.8);
 			for (int i = 3 + random.nextInt(3); i > 0; i--) {
 				tilt -= between(0.3, 0.5);
@@ -519,7 +519,7 @@ public final class TreeShape {
 		}
 		if (from > 0.08) {
 			for (int stub = 1 + random.nextInt(3); stub > 0; stub--) {
-				bough(stem, from * between(0.3, 0.9), between(0, Math.TAU), between(-0.3, 0), between(2, 4), 0.5, 0, 0, 0, 0);
+				bough(stem, from * between(0.3, 0.9), between(0, dev.microvoxel.MathCompat.TAU), between(-0.3, 0), between(2, 4), 0.5, 0, 0, 0, 0);
 			}
 		}
 		// Whole blocks of leaves where there are enough needles for one.
@@ -606,7 +606,7 @@ public final class TreeShape {
 		for (int z = floor(2 * (Math.min(fromZ, toZ) - reach)); z <= floor(2 * (Math.max(fromZ, toZ) + reach)); z++) {
 			for (int x = floor(2 * (Math.min(fromX, toX) - reach)); x <= floor(2 * (Math.max(fromX, toX) + reach)); x++) {
 				double offX = (x + 0.5) / 2 - fromX, offZ = (z + 0.5) / 2 - fromZ;
-				double along = length == 0 ? 0 : Math.clamp((offX * alongX + offZ * alongZ) / length, 0, 1);
+				double along = length == 0 ? 0 : dev.microvoxel.MathCompat.clamp((offX * alongX + offZ * alongZ) / length, 0, 1);
 				double away = Math.hypot(offX - along * alongX, offZ - along * alongZ);
 				if (away > wide * 1.15) {
 					continue;
@@ -688,12 +688,12 @@ public final class TreeShape {
 		} * (bend.ordinal() < 2 ? 1 : leaning * (random.nextDouble() < 0.15 ? 1.35 : 1));
 		double lean = Math.min(FARTHEST, far * height);
 		// Downhill, more often than not.
-		double towards = steep > 0.25 && random.nextDouble() < 0.75 ? Math.atan2(-slopeZ, -slopeX) + between(-0.6, 0.6) : between(0, Math.TAU);
+		double towards = steep > 0.25 && random.nextDouble() < 0.75 ? Math.atan2(-slopeZ, -slopeX) + between(-0.6, 0.6) : between(0, dev.microvoxel.MathCompat.TAU);
 		double kink = between(0.25, 0.5);
 		// A trunk that goes far to the side does not go as far up.
 		double rise = height * Math.sqrt(1 - Math.min(0.6, lean * lean / (height * height) * 0.5));
 
-		double strayX = between(0, Math.TAU), strayZ = between(0, Math.TAU), wavesX = between(0.6, 1.5), wavesZ = between(0.6, 1.5);
+		double strayX = between(0, dev.microvoxel.MathCompat.TAU), strayZ = between(0, dev.microvoxel.MathCompat.TAU), wavesX = between(0.6, 1.5), wavesZ = between(0.6, 1.5);
 		double stray = wander * between(0.3, 1);
 		int count = (int) Math.ceil(rise / 1.5);
 		Stem stem = new Stem(new double[count + 1], new double[count + 1], new double[count + 1], new double[count + 1]);
@@ -708,11 +708,11 @@ public final class TreeShape {
 				case KINK -> t < kink ? 0.04 * t / kink : 0.04 + 0.96 * Math.pow((t - kink) / (1 - kink), 1.25);
 				case SWEEP -> 1 - Math.pow(1 - t, 2.6);
 				case BOW -> Math.sin(Math.PI * t);
-				case SNAKE -> 0.6 * Math.sin(Math.TAU * t) + 0.5 * t;
+				case SNAKE -> 0.6 * Math.sin(dev.microvoxel.MathCompat.TAU * t) + 0.5 * t;
 			};
 			stem.y[i] = rise * t;
-			stem.x[i] = footX + Math.cos(towards) * out + stray * t * Math.sin(Math.TAU * wavesX * t + strayX);
-			stem.z[i] = footZ + Math.sin(towards) * out + stray * t * Math.sin(Math.TAU * wavesZ * t + strayZ);
+			stem.x[i] = footX + Math.cos(towards) * out + stray * t * Math.sin(dev.microvoxel.MathCompat.TAU * wavesX * t + strayX);
+			stem.z[i] = footZ + Math.sin(towards) * out + stray * t * Math.sin(dev.microvoxel.MathCompat.TAU * wavesZ * t + strayZ);
 			double low = Math.max(0, 1 - stem.y[i] / swellHeight);
 			stem.radius[i] = Math.max(0.5, thick * (1 - (1 - tip) * Math.pow(t, taper))) * (1 + swell * low * low);
 		}
@@ -743,9 +743,9 @@ public final class TreeShape {
 		}
 		if (kind == Foot.ROOTS) {
 			int number = (size == 2 ? 5 : 3) + random.nextInt(3);
-			double turn = between(0, Math.TAU);
+			double turn = between(0, dev.microvoxel.MathCompat.TAU);
 			for (int root = 0; root < number; root++) {
-				double way = turn + Math.TAU * root / number + between(-0.35, 0.35);
+				double way = turn + dev.microvoxel.MathCompat.TAU * root / number + between(-0.35, 0.35);
 				if (boards) {
 					board(stem, way, Math.min(height * 0.22, between(6, 12) * (size == 2 ? 1.8 : 0.6)), between(3.5, 7) * (0.6 + roots), between(-0.5, 0.5));
 					continue;
@@ -867,7 +867,7 @@ public final class TreeShape {
 			for (int z = floor(Math.min(fromZ, toZ) - reach); z <= endZ; z++) {
 				for (int x = floor(Math.min(fromX, toX) - reach); x <= endX; x++) {
 					double offX = x + 0.5 - fromX, offY = y + 0.5 - fromY, offZ = z + 0.5 - fromZ;
-					double along = length == 0 ? 0 : Math.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
+					double along = length == 0 ? 0 : dev.microvoxel.MathCompat.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
 					double awayX = offX - along * alongX, awayY = offY - along * alongY, awayZ = offZ - along * alongZ;
 					double radius = fromRadius + along * (toRadius - fromRadius);
 					if (awayX * awayX + awayY * awayY + awayZ * awayZ <= radius * radius) {
@@ -1047,7 +1047,7 @@ public final class TreeShape {
 
 	/** A place on a trunk's line, by how far along it is. */
 	private static double at(double[] line, double along) {
-		double place = Math.clamp(along, 0, 1) * (line.length - 1);
+		double place = dev.microvoxel.MathCompat.clamp(along, 0, 1) * (line.length - 1);
 		int before = Math.min((int) place, line.length - 2);
 		return line[before] + (place - before) * (line[before + 1] - line[before]);
 	}

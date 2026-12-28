@@ -68,7 +68,7 @@ public final class TerrainFine {
 			int shift = w << 4;
 			long acc = 0L;
 			for (int y = 0; y < SIZE; y++) {
-				acc += Long.expand((layers[offset + y] >>> shift) & 0xFFFFL, NIBBLE_LOW);
+				acc += dev.microvoxel.MathCompat.expand((layers[offset + y] >>> shift) & 0xFFFFL, NIBBLE_LOW);
 			}
 			hfOut[hfOffset + w] = acc;
 		}
@@ -82,10 +82,10 @@ public final class TerrainFine {
 		long w0 = hfData[hfOffset], w1 = hfData[hfOffset + 1], w2 = hfData[hfOffset + 2], w3 = hfData[hfOffset + 3];
 		for (int y = 0; y < SIZE; y++) {
 			long bias = (7 - y) * NIBBLE_LOW;
-			long p0 = Long.compress((w0 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
-			long p1 = Long.compress((w1 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
-			long p2 = Long.compress((w2 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
-			long p3 = Long.compress((w3 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
+			long p0 = dev.microvoxel.MathCompat.compress((w0 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
+			long p1 = dev.microvoxel.MathCompat.compress((w1 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
+			long p2 = dev.microvoxel.MathCompat.compress((w2 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
+			long p3 = dev.microvoxel.MathCompat.compress((w3 + bias) & NIBBLE_HIGH, NIBBLE_HIGH);
 			out[outOffset + y] = p0 | (p1 << 16) | (p2 << 32) | (p3 << 48);
 		}
 	}
@@ -147,7 +147,7 @@ public final class TerrainFine {
 			long b = layers[offset + (qy << 1)] | layers[offset + (qy << 1) + 1];
 			b = (b | (b >>> 1)) & EVEN_X;
 			b = (b | (b >>> 8)) & QUARTER_PACK;
-			mask |= Long.compress(b, QUARTER_PACK) << (qy << 4);
+			mask |= dev.microvoxel.MathCompat.compress(b, QUARTER_PACK) << (qy << 4);
 		}
 		return mask;
 	}
@@ -159,7 +159,7 @@ public final class TerrainFine {
 			long b = layers[offset + (qy << 1)] & layers[offset + (qy << 1) + 1];
 			b = (b & (b >>> 1)) & EVEN_X;
 			b = (b & (b >>> 8)) & QUARTER_PACK;
-			mask |= Long.compress(b, QUARTER_PACK) << (qy << 4);
+			mask |= dev.microvoxel.MathCompat.compress(b, QUARTER_PACK) << (qy << 4);
 		}
 		return mask;
 	}
@@ -184,7 +184,7 @@ public final class TerrainFine {
 			long cHi = (((ax >>> 2) & 0x0033_0033_0033_0033L) + ((ax >>> 10) & 0x0033_0033_0033_0033L))
 					+ (((bx >>> 2) & 0x0033_0033_0033_0033L) + ((bx >>> 10) & 0x0033_0033_0033_0033L));
 			long geHi = (((cHi >>> 2) | (cHi >>> 3)) & mLo) << 2;
-			mask |= Long.compress(geLo | geHi, QUARTER_PACK) << (qy << 4);
+			mask |= dev.microvoxel.MathCompat.compress(geLo | geHi, QUARTER_PACK) << (qy << 4);
 		}
 		return mask;
 	}
@@ -200,7 +200,7 @@ public final class TerrainFine {
 	public static void whole(long mask, long[] out, int offset) {
 		for (int qy = 0; qy < 4; qy++) {
 			long q16 = (mask >>> (qy << 4)) & 0xFFFFL;
-			long e = Long.expand(q16, QUARTER_PACK);
+			long e = dev.microvoxel.MathCompat.expand(q16, QUARTER_PACK);
 			e |= e << 1;
 			e |= e << 8;
 			out[offset + (qy << 1)] = e;
@@ -224,10 +224,10 @@ public final class TerrainFine {
 		}
 		long[] kept = new long[SIZE];
 		for (int qy = 0; qy < 4; qy++) {
-			long keptE = Long.expand((mask >>> (qy << 4)) & 0xFFFFL, QUARTER_PACK);
+			long keptE = dev.microvoxel.MathCompat.expand((mask >>> (qy << 4)) & 0xFFFFL, QUARTER_PACK);
 			keptE |= keptE << 1;
 			keptE |= keptE << 8;
-			long hadE = Long.expand((current >>> (qy << 4)) & 0xFFFFL, QUARTER_PACK);
+			long hadE = dev.microvoxel.MathCompat.expand((current >>> (qy << 4)) & 0xFFFFL, QUARTER_PACK);
 			hadE |= hadE << 1;
 			hadE |= hadE << 8;
 			int y0 = qy << 1;

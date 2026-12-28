@@ -4,6 +4,16 @@ plugins {
 
 // What needs no Minecraft: quarter-cell geometry, the section codec, rock shapes and the terrain-shaping
 // algorithms. Only the libraries Minecraft ships with are on the classpath, at the versions it ships.
+// Compiled for Java 17 so both Minecraft 1.20.1 (Java 17) and 1.21.x (Java 21) share the same core.
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 17
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
 
 base {
 	archivesName = "${rootProject.archives_base_name}-core"

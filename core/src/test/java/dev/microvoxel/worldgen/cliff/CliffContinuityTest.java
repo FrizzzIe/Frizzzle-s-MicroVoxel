@@ -17,7 +17,7 @@ class CliffContinuityTest {
 	void aWideningRockCapStaysJoinedThroughItsThinCurvingNeck() {
 		CliffEnvelope.Density density = (x, y, z) -> {
 			double center = 0.8 * Math.sin((y - 64) / 12.0);
-			double width = 1.5 + Math.clamp((y - 78) * 0.6, 0, 8);
+			double width = 1.5 + dev.microvoxel.MathCompat.clamp((y - 78) * 0.6, 0, 8);
 			return Math.min(Math.min(width - Math.abs(x - center), 5 - Math.abs(z)), 96 - y);
 		};
 		assertConnectedAfterCuts(density, -12, 64, -6, 24, 32, 12);
@@ -26,7 +26,7 @@ class CliffContinuityTest {
 	@Test
 	void obliqueOpposingFacesAndAThinFinStayConnectedAfterAllCuts() {
 		CliffEnvelope.Density density = (x, y, z) -> {
-			double width = 3 + Math.clamp((84 - y) * 0.45, 0, 6);
+			double width = 3 + dev.microvoxel.MathCompat.clamp((84 - y) * 0.45, 0, 6);
 			return Math.min(Math.min(width - Math.abs(x + 0.35 * z), 5 - Math.abs(z)), 96 - y);
 		};
 		assertConnectedAfterCuts(density, -14, 64, -6, 28, 32, 12);

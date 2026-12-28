@@ -37,7 +37,7 @@ public final class SqueezePassage {
 		public double maxY() { return Prepared.of(this).maxY; }
 		public double minZ() { return Prepared.of(this).minZ; }
 		public double maxZ() { return Prepared.of(this).maxZ; }
-		public double length() { return sections.getLast().along; }
+		public double length() { return sections.get(sections.size() - 1).along; }
 		public boolean intersects(int x, int z) {
 			Prepared p = Prepared.of(this);
 			return p.maxX > x && p.minX < x + 16 && p.maxZ > z && p.minZ < z + 16;
@@ -205,7 +205,7 @@ public final class SqueezePassage {
 					|| cy < g.minY - r || cy > g.maxY + r
 					|| cz < g.minZ - r || cz > g.maxZ + r) continue;
 			double dx = cx - g.afx, dy = cy - g.afy, dz = cz - g.afz;
-			double t = Math.clamp((dx * g.lx + dy * g.ly + dz * g.lz) / g.l3d2, 0, 1);
+			double t = dev.microvoxel.MathCompat.clamp((dx * g.lx + dy * g.ly + dz * g.lz) / g.l3d2, 0, 1);
 			double px = dx - g.lx * t, py = dy - g.ly * t, pz = dz - g.lz * t;
 			if (px * px + py * py + pz * pz <= r * r) into[n++] = g;
 		}
@@ -220,7 +220,7 @@ public final class SqueezePassage {
 					|| cy < g.minY - r || cy > g.maxY + r
 					|| cz < g.minZ - r || cz > g.maxZ + r) continue;
 			double dx = cx - g.afx, dy = cy - g.afy, dz = cz - g.afz;
-			double t = Math.clamp((dx * g.lx + dy * g.ly + dz * g.lz) / g.l3d2, 0, 1);
+			double t = dev.microvoxel.MathCompat.clamp((dx * g.lx + dy * g.ly + dz * g.lz) / g.l3d2, 0, 1);
 			double px = dx - g.lx * t, py = dy - g.ly * t, pz = dz - g.lz * t;
 			if (px * px + py * py + pz * pz <= r * r) into[n++] = g;
 		}
@@ -255,7 +255,7 @@ public final class SqueezePassage {
 			double halfHeadroom = HEADROOM / 2;
 			if (SubmergedPassage.core(px - afx, py - afy - halfHeadroom, pz - afz, lx, ly, lz, side, halfHeadroom, side)) return true;
 			double dx = px - afx, dz = pz - afz;
-			double t = Math.clamp((dx * lx + dz * lz) / lxz2, 0, 1);
+			double t = dev.microvoxel.MathCompat.clamp((dx * lx + dz * lz) / lxz2, 0, 1);
 			double qy = afy + ly * t;
 			double v = py - qy;
 			if (v < 0) return false;
@@ -327,7 +327,7 @@ public final class SqueezePassage {
 		}
 		path.add(new double[]{cave.x(),cave.z(),0});
 		for(int i=1;i<path.size();i++) path.get(i)[2]=path.get(i-1)[2]+Math.hypot(path.get(i)[0]-path.get(i-1)[0],path.get(i)[1]-path.get(i-1)[1]);
-		double length=path.getLast()[2];
+		double length=path.get(path.size()-1)[2];
 		double[] slope=gradients(drop,length,salt);
 		if(slope==null) return null;
 		// Sections every half block along the level path, each with the floor so far descended.
@@ -343,11 +343,11 @@ public final class SqueezePassage {
 			double k=n[2]==p[2]?0:(s-p[2])/(n[2]-p[2]);
 			Point floor=new Point(mix(p[0],n[0],k),entrance.y()-descent(slope,length,s),mix(p[1],n[1],k));
 			double fx=n[0]-p[0],fz=n[1]-p[1],fl=Math.hypot(fx,fz);
-			Point right=fl<1e-9 && !sections.isEmpty() ? sections.getLast().right : new Point(fz/fl,0,-fx/fl);
+			Point right=fl<1e-9 && !sections.isEmpty() ? sections.get(sections.size()-1).right : new Point(fz/fl,0,-fx/fl);
 			if(previous!=null) along+=floor.subtract(previous).length();
 			previous=floor;
 			double size=facet(along/4.6,salt+3),shape=facet(along/3.2,salt+4);
-			double width=Math.clamp(1.05+.75*size+.3*shape,.62,2.0),height=Math.clamp(1.85+1.2*size-.9*shape,1.0,3.4);
+			double width=dev.microvoxel.MathCompat.clamp(1.05+.75*size+.3*shape,.62,2.0),height=dev.microvoxel.MathCompat.clamp(1.85+1.2*size-.9*shape,1.0,3.4);
 			// A hole in the ground one stoops into, and a mouth opening onto the cave.
 			double fromEnd=length-s;
 			if(s<3){width=Math.max(width,.85);height=Math.max(height,1.6);}
@@ -385,7 +385,7 @@ public final class SqueezePassage {
 	/** How far the floor has descended a distance along the level path. */
 	static double descent(double[] slope,double length,double s) {
 		double each=length/slope.length,total=0;
-		for(int i=0;i<slope.length;i++) total+=slope[i]*Math.clamp(s-i*each,0,each);
+		for(int i=0;i<slope.length;i++) total+=slope[i]*dev.microvoxel.MathCompat.clamp(s-i*each,0,each);
 		return total;
 	}
 	private static double catmull(double a,double b,double c,double d,double t) {

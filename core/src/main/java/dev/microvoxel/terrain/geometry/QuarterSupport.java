@@ -8,10 +8,10 @@ public final class QuarterSupport {
 	/** Highest solid surface touching a root point; exact grid boundaries touch both adjoining columns. */
 	public static double heightAt(long mask, double x, double z) {
 		if (!Double.isFinite(x) || !Double.isFinite(z)) throw new IllegalArgumentException("Non-finite root position");
-		int minX = Math.clamp((int) Math.ceil(x * 4) - 1, 0, 3);
-		int maxX = Math.clamp((int) Math.floor(x * 4), 0, 3);
-		int minZ = Math.clamp((int) Math.ceil(z * 4) - 1, 0, 3);
-		int maxZ = Math.clamp((int) Math.floor(z * 4), 0, 3);
+		int minX = dev.microvoxel.MathCompat.clamp((int) Math.ceil(x * 4) - 1, 0, 3);
+		int maxX = dev.microvoxel.MathCompat.clamp((int) Math.floor(x * 4), 0, 3);
+		int minZ = dev.microvoxel.MathCompat.clamp((int) Math.ceil(z * 4) - 1, 0, 3);
+		int maxZ = dev.microvoxel.MathCompat.clamp((int) Math.floor(z * 4), 0, 3);
 		int height = 0;
 		for (int cellZ = minZ; cellZ <= maxZ; cellZ++) for (int cellX = minX; cellX <= maxX; cellX++) {
 			height = Math.max(height, QuarterMask.height(mask, cellX, cellZ));
@@ -25,10 +25,10 @@ public final class QuarterSupport {
 	 */
 	public static double depthAt(long mask, double x, double z) {
 		if (!Double.isFinite(x) || !Double.isFinite(z)) throw new IllegalArgumentException("Non-finite root position");
-		int minX = Math.clamp((int) Math.ceil(x * 4) - 1, 0, 3);
-		int maxX = Math.clamp((int) Math.floor(x * 4), 0, 3);
-		int minZ = Math.clamp((int) Math.ceil(z * 4) - 1, 0, 3);
-		int maxZ = Math.clamp((int) Math.floor(z * 4), 0, 3);
+		int minX = dev.microvoxel.MathCompat.clamp((int) Math.ceil(x * 4) - 1, 0, 3);
+		int maxX = dev.microvoxel.MathCompat.clamp((int) Math.floor(x * 4), 0, 3);
+		int minZ = dev.microvoxel.MathCompat.clamp((int) Math.ceil(z * 4) - 1, 0, 3);
+		int maxZ = dev.microvoxel.MathCompat.clamp((int) Math.floor(z * 4), 0, 3);
 		int low = 4;
 		for (int cellZ = minZ; cellZ <= maxZ; cellZ++) for (int cellX = minX; cellX <= maxX; cellX++) {
 			int column = QuarterMask.column(mask, cellX, cellZ);

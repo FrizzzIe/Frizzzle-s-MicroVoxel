@@ -121,7 +121,7 @@ public final class ShadowProxy {
 		if (occupiedY == 0) {
 			return;
 		}
-		int span = Math.clamp(maxSpan, 1, CELLS);
+		int span = dev.microvoxel.MathCompat.clamp(maxSpan, 1, CELLS);
 		float[] corners = new float[12];
 		meshAxisX(false, around, span, corners, faces);
 		meshAxisX(true, around, span, corners, faces);

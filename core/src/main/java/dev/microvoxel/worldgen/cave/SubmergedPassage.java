@@ -48,7 +48,7 @@ public final class SubmergedPassage {
 		public double maxY() { return Prepared.of(this).maxY; }
 		public double minZ() { return Prepared.of(this).minZ; }
 		public double maxZ() { return Prepared.of(this).maxZ; }
-		public double length() { return sections.getLast().along; }
+		public double length() { return sections.get(sections.size() - 1).along; }
 		public boolean intersects(int x, int z) {
 			Prepared p = Prepared.of(this);
 			return p.maxX > x && p.minX < x + 16 && p.maxZ > z && p.minZ < z + 16;
@@ -263,7 +263,7 @@ public final class SubmergedPassage {
 			turnUp=b.up.subtract(a.up).length()/Math.sqrt(length2); turnRight=b.right.subtract(a.right).length()/Math.sqrt(length2);
 		}
 		double along(double px, double py, double pz) {
-			return Math.clamp(((px - a.center.x) * line.x + (py - a.center.y) * line.y + (pz - a.center.z) * line.z) / length2, 0, 1);
+			return dev.microvoxel.MathCompat.clamp(((px - a.center.x) * line.x + (py - a.center.y) * line.y + (pz - a.center.z) * line.z) / length2, 0, 1);
 		}
 		double offsetDist2(double px, double py, double pz) {
 			double t = along(px, py, pz);

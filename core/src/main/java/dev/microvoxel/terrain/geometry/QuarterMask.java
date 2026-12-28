@@ -189,7 +189,7 @@ public final class QuarterMask {
 				int u = 2 * x + 1;
 				long numerator = (long) (8 - u) * (8 - v) * h00 + (long) u * (8 - v) * h10
 						+ (long) (8 - u) * v * h01 + (long) u * v * h11;
-				int height = (int) Math.clamp(Math.floorDiv(numerator + 32, 64), 0, 4);
+				int height = (int) dev.microvoxel.MathCompat.clamp(Math.floorDiv(numerator + 32, 64), 0, 4);
 				for (int y = 0; y < height; y++) {
 					result |= 1L << index(x, y, z);
 				}

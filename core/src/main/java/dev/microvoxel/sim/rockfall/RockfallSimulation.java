@@ -32,9 +32,9 @@ public final class RockfallSimulation {
 			}
 			if (source == null || target == null) throw new IllegalArgumentException("Missing trajectory cells");
 		}
-		public float end() { return points.getLast().time; }
+		public float end() { return points.get(points.size() - 1).time; }
 		public Point at(float time) {
-			Point a = points.getFirst();
+			Point a = points.get(0);
 			for (int i = 1; i < points.size(); i++) {
 				Point b = points.get(i);
 				if (time <= b.time) {
@@ -99,7 +99,7 @@ public final class RockfallSimulation {
 		}
 		void sample(double time) {
 			float t = (float) time;
-			if (t > points.getLast().time) points.add(new Point((float) x, (float) y, (float) z, t));
+			if (t > points.get(points.size() - 1).time) points.add(new Point((float) x, (float) y, (float) z, t));
 		}
 	}
 

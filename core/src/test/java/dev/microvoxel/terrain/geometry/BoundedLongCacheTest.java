@@ -10,7 +10,8 @@ class BoundedLongCacheTest {
 	@Test
 	void concurrentReadersKeepExactValuesAndStayWithinBudget() throws Exception {
 		BoundedLongCache<Long> cache = new BoundedLongCache<>(256);
-		try (var pool = Executors.newFixedThreadPool(8)) {
+		var pool = Executors.newFixedThreadPool(8);
+		try {
 			List<java.util.concurrent.Callable<Void>> jobs = new ArrayList<>();
 			for (int thread = 0; thread < 8; thread++) {
 				final int salt = thread;
@@ -25,6 +26,8 @@ class BoundedLongCacheTest {
 			for (var result : pool.invokeAll(jobs)) {
 				result.get();
 			}
+		} finally {
+			pool.shutdown();
 		}
 		assertTrue(cache.size() <= 256);
 	}

@@ -269,7 +269,7 @@ public final class MacroErosion {
 	}
 
 	private static double smooth(double t) {
-		t = Math.clamp(t, 0, 1);
+		t = dev.microvoxel.MathCompat.clamp(t, 0, 1);
 		return t * t * (3 - 2 * t);
 	}
 }

@@ -15,7 +15,7 @@ public final class BankInlets {
 		public double weight(double worldX, double worldZ) {
 			double along = along(worldX, worldZ);
 			if (along <= -0.75 || along >= length) return 0;
-			double t = Math.clamp(along / length, 0, 1);
+			double t = dev.microvoxel.MathCompat.clamp(along / length, 0, 1);
 			double across = -(worldX - x) * dz + (worldZ - z) * dx - bend * Math.sin(Math.PI * t);
 			double radius = width * (1 - 0.55 * t);
 			double r = Math.abs(across) / radius;
@@ -40,7 +40,7 @@ public final class BankInlets {
 	}
 
 	private static double smooth(double value) {
-		double t = Math.clamp(value, 0, 1);
+		double t = dev.microvoxel.MathCompat.clamp(value, 0, 1);
 		return t * t * (3 - 2 * t);
 	}
 	private static double unit(long value) {

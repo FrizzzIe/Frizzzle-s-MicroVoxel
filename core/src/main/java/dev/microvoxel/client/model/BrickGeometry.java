@@ -307,9 +307,9 @@ public final class BrickGeometry {
 		float pY = (roY + rdY * (tStart + eps)) * res;
 		float pZ = (roZ + rdZ * (tStart + eps)) * res;
 
-		int cx = Math.clamp((int) Math.floor(pX), bMinX, bMaxX - 1);
-		int cy = Math.clamp((int) Math.floor(pY), bMinY, bMaxY - 1);
-		int cz = Math.clamp((int) Math.floor(pZ), bMinZ, bMaxZ - 1);
+		int cx = dev.microvoxel.MathCompat.clamp((int) Math.floor(pX), bMinX, bMaxX - 1);
+		int cy = dev.microvoxel.MathCompat.clamp((int) Math.floor(pY), bMinY, bMaxY - 1);
+		int cz = dev.microvoxel.MathCompat.clamp((int) Math.floor(pZ), bMinZ, bMaxZ - 1);
 
 		int stepX = rdX >= 0 ? 1 : -1;
 		int stepY = rdY >= 0 ? 1 : -1;

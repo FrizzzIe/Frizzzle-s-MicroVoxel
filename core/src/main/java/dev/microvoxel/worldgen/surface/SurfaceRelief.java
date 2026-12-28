@@ -111,6 +111,6 @@ public final class SurfaceRelief {
 		return ((key ^ key >>> 31) >>> 11) * 0x1.0p-53;
 	}
 	private static double square(double x) { return x * x; }
-	private static double ramp(double low, double high, double x) { return smooth(Math.clamp((x - low) / (high - low), 0, 1)); }
+	private static double ramp(double low, double high, double x) { return smooth(dev.microvoxel.MathCompat.clamp((x - low) / (high - low), 0, 1)); }
 	private static double smooth(double x) { return x * x * (3 - 2 * x); }
 }

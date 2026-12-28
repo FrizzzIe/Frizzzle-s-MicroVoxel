@@ -77,7 +77,7 @@ public final class CliffEnvelope {
 	double retreat(double x, double y, double z, double inX, double inZ, double maximum) {
 		if (x == lastRetreatX && y == lastRetreatY && z == lastRetreatZ && inX == lastRetreatInX && inZ == lastRetreatInZ) {
 			if (lastRetreatExact) {
-				return Math.clamp(lastRetreatValue, 0, maximum);
+				return dev.microvoxel.MathCompat.clamp(lastRetreatValue, 0, maximum);
 			}
 			if (maximum <= lastRetreatLimit) {
 				return maximum;
@@ -93,7 +93,7 @@ public final class CliffEnvelope {
 				lastRetreatInX = inX; lastRetreatInZ = inZ;
 				lastRetreatValue = raw;
 				lastRetreatExact = true;
-				return Math.clamp(raw, 0, maximum);
+				return dev.microvoxel.MathCompat.clamp(raw, 0, maximum);
 			}
 			previous = distance;
 			last = inside;

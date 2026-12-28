@@ -45,11 +45,11 @@ public final class PostureMath {
 	}
 
 	public static float approach(float from, float to, float step) {
-		return wrap(from + Math.clamp(wrap(to - from), -step, step));
+		return wrap(from + dev.microvoxel.MathCompat.clamp(wrap(to - from), -step, step));
 	}
 
 	public static float slope(double front, double back, double distance) {
 		if (front == back) return 0;
-		return (float) Math.clamp(-Math.toDegrees(Math.atan2(front - back, distance)), -40, 40);
+		return (float) dev.microvoxel.MathCompat.clamp(-Math.toDegrees(Math.atan2(front - back, distance)), -40, 40);
 	}
 }

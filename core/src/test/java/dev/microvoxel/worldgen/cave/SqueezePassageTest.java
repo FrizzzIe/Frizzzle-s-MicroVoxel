@@ -20,8 +20,8 @@ class SqueezePassageTest {
 	@Test void floorsOnlyDescendNeverTooSteeplyFromEntranceToCave() {
 		for(long seed=0;seed<16;seed++) for(double[] end:ENDS) {
 			var p=route(end[0],end[1],end[2],seed);
-			assertEquals(p.entrance(),p.sections().getFirst().floor());
-			assertEquals(0,p.cave().subtract(p.sections().getLast().floor()).length(),1e-6);
+			assertEquals(p.entrance(),p.sections().get(0).floor());
+			assertEquals(0,p.cave().subtract(p.sections().get(p.sections().size()-1).floor()).length(),1e-6);
 			for(int i=1;i<p.sections().size();i++) {
 				var a=p.sections().get(i-1).floor();var b=p.sections().get(i).floor();
 				double level=Math.hypot(b.x()-a.x(),b.z()-a.z()),fall=a.y()-b.y();

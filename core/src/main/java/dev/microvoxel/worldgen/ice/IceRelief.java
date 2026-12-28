@@ -52,11 +52,11 @@ public final class IceRelief {
 			for (Crack crack : cracks) {
 				if (x < Math.min(crack.x, crack.x + crack.dx) - 4 || x > Math.max(crack.x, crack.x + crack.dx) + 4
 						|| z < Math.min(crack.z, crack.z + crack.dz) - 4 || z > Math.max(crack.z, crack.z + crack.dz) + 4) continue;
-				double t = Math.clamp(((x - crack.x) * crack.dx + (z - crack.z) * crack.dz) / (crack.length * crack.length), 0, 1);
+				double t = dev.microvoxel.MathCompat.clamp(((x - crack.x) * crack.dx + (z - crack.z) * crack.dz) / (crack.length * crack.length), 0, 1);
 				double px = x - crack.x - t * crack.dx, pz = z - crack.z - t * crack.dz;
 				double d = Math.sqrt(px * px + pz * pz), along = crack.along + t * crack.length;
-				double taper = Math.clamp((crack.total - along) / 2.5, 0, 1);
-				if (crack.taperStart) taper = Math.min(taper, Math.clamp(along / 2.5, 0, 1));
+				double taper = dev.microvoxel.MathCompat.clamp((crack.total - along) / 2.5, 0, 1);
+				if (crack.taperStart) taper = Math.min(taper, dev.microvoxel.MathCompat.clamp(along / 2.5, 0, 1));
 				distance = Math.min(distance, d + (1 - taper) * 0.85);
 				double width = (crack.width0 + (crack.width1 - crack.width0) * t) * taper;
 				if (width <= 0) continue;

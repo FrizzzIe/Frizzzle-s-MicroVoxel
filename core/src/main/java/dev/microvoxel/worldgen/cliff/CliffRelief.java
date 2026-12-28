@@ -304,7 +304,7 @@ public final class CliffRelief {
 	static double combinedRetreat(double macro, double relief, double weight) {
 		double fine = fine(macro);
 		double retreat = -relief * weight * fine;
-		double outward = Math.clamp(macro / 0.5, 0, 1);
+		double outward = dev.microvoxel.MathCompat.clamp(macro / 0.5, 0, 1);
 		outward = 1 - outward * outward * (3 - 2 * outward);
 		return Math.max(macro, Math.max(0, retreat)) + Math.min(0, retreat) * outward;
 	}
@@ -319,7 +319,7 @@ public final class CliffRelief {
 
 	/** How much of the fine relief a face keeps beside the macro cut. */
 	private static double fine(double macro) {
-		double part = Math.clamp(macro / 1.5, 0, 1);
+		double part = dev.microvoxel.MathCompat.clamp(macro / 1.5, 0, 1);
 		return 0.35 - 0.27 * part * part * (3 - 2 * part);
 	}
 

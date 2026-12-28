@@ -139,9 +139,9 @@ public final class CliffStructure {
 				- envelope.sample(x - inX * 2, center, z - inZ * 2)) / 4;
 		if (!(gradient > 1.0E-8)) return 0;
 		// Align the recessed wall with the bed's middle. Bound the correction on strongly curved terrain.
-		double shift = Math.clamp(-reference / gradient, -0.75, 0.75);
+		double shift = dev.microvoxel.MathCompat.clamp(-reference / gradient, -0.75, 0.75);
 		// Fade the reference correction with the pocket too, so it cannot make its own horizontal slot.
-		double cut = Math.clamp(depth + shift * Math.min(1, depth), 0, CUT) * profile * steepness;
+		double cut = dev.microvoxel.MathCompat.clamp(depth + shift * Math.min(1, depth), 0, CUT) * profile * steepness;
 		if (cut == 0) return 0;
 		// There must be rock above the recess, and enough mountain behind both faces to retain a core.
 		double roofY = center + 11;
@@ -160,6 +160,6 @@ public final class CliffStructure {
 				lerp(unit(CliffRelief.hash(ix, iz + 1, seed, salt), 0), unit(CliffRelief.hash(ix + 1, iz + 1, seed, salt), 0), fx), fz);
 	}
 	private double unit(long value, long salt) { return (CliffRelief.hash(value, seed, 0, salt) >>> 11) * 0x1.0p-53; }
-	private static double smooth(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+	private static double smooth(double t) { t = dev.microvoxel.MathCompat.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 	private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
 }

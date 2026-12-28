@@ -22,7 +22,7 @@ public final class BodyRotation {
 		Angles a = angles(body, previousYaw);
 		double roll = Math.toRadians(a.roll()), c = Math.cos(roll), s = Math.sin(roll);
 		// A banked swimmer still sees the mouse move the view along the screen's own axes.
-		float pitch = Math.clamp(a.pitch() + (float) (mousePitch * c + mouseYaw * s), -MAX_PITCH, MAX_PITCH);
+		float pitch = dev.microvoxel.MathCompat.clamp(a.pitch() + (float) (mousePitch * c + mouseYaw * s), -MAX_PITCH, MAX_PITCH);
 		return fromAngles(a.yaw() + (float) (mouseYaw * c - mousePitch * s), pitch, a.roll());
 	}
 
@@ -56,7 +56,7 @@ public final class BodyRotation {
 		double dot = (double) a.x() * b.x() + (double) a.y() * b.y() + (double) a.z() * b.z() + (double) a.w() * b.w();
 		double lengths = Math.sqrt(((double) a.x() * a.x() + (double) a.y() * a.y() + (double) a.z() * a.z() + (double) a.w() * a.w())
 				* ((double) b.x() * b.x() + (double) b.y() * b.y() + (double) b.z() * b.z() + (double) b.w() * b.w()));
-		return (float) Math.toDegrees(2 * Math.acos(Math.clamp(Math.abs(dot) / lengths, 0, 1)));
+		return (float) Math.toDegrees(2 * Math.acos(dev.microvoxel.MathCompat.clamp(Math.abs(dot) / lengths, 0, 1)));
 	}
 
 	public static Quaternionf camera(Quaternionfc body, boolean reverse) {

@@ -17,7 +17,7 @@ public final class StreamsBankSurface {
 			broad += h * weights[dx + 2] * weights[dz + 2] / 64;
 			if (dx >= -1 && dx <= 0 && dz >= -1 && dz <= 0) narrow += h / 4;
 		}
-		return narrow + Math.clamp(width, 0, 1) * (broad - narrow);
+		return narrow + dev.microvoxel.MathCompat.clamp(width, 0, 1) * (broad - narrow);
 	}
 
 	/** Only cut existing terrain: shared corner interpolation must never put solid in an open river cell. */

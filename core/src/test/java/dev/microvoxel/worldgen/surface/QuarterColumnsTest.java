@@ -91,7 +91,7 @@ class QuarterColumnsTest {
 			for (int cell = 0; cell < 16; cell++) {
 				double height = atOrigin + alongX * ((cell & 3) + 0.5) / 4 + alongZ * ((cell >> 2) + 0.5) / 4;
 				if (Math.abs((height + 0.125) * 4 - Math.rint((height + 0.125) * 4)) > 1e-9) {
-					assertEquals(Math.clamp((int) Math.floor(height * 4 + 0.5), 0, 4), levels[cell]);
+					assertEquals(dev.microvoxel.MathCompat.clamp((int) Math.floor(height * 4 + 0.5), 0, 4), levels[cell]);
 				}
 			}
 		}

@@ -27,7 +27,7 @@ class RockfallSimulationTest {
 		for (int i = 0; i < tracks.size(); i++) {
 			var track = tracks.get(i);
 			assertFalse(grid.occupied(track.source())); assertTrue(grid.occupied(track.target()));
-			assertEquals(track.target().center(track.end()), track.points().getLast());
+			assertEquals(track.target().center(track.end()), track.points().get(track.points().size() - 1));
 			assertTrue(track.points().size() <= RockfallSimulation.MAX_POINTS);
 			assertTrue(track.end() < 15); assertTrue(track.target().y() < track.source().y());
 			if (i > 0) assertEquals(i * .05f, track.points().get(1).time(), .00001f);
@@ -43,8 +43,8 @@ class RockfallSimulationTest {
 		Arrays.fill(masks, 0, 100, 0xFFFF000000000000L);
 		var grid = new RockfallSimulation.Grid(10, 18, 10, masks, writable); Cell source = new Cell(18, 66, 18); grid.set(source, true);
 		var tracks = RockfallSimulation.simulate(grid, List.of(source), 1, 0, 9);
-		assertEquals(4, tracks.getFirst().target().y());
-		for (var p : tracks.getFirst().points()) assertTrue(p.y() >= 1.125f - .0001f);
+		assertEquals(4, tracks.get(0).target().y());
+		for (var p : tracks.get(0).points()) assertTrue(p.y() >= 1.125f - .0001f);
 	}
 	@Test void deterministicTracksAndInputSnapshotIsolation() {
 		long[] masks = new long[6 * 10 * 6]; boolean[] writable = new boolean[masks.length]; Arrays.fill(writable, true);
@@ -75,7 +75,7 @@ class RockfallSimulationTest {
 			var tracks = RockfallSimulation.simulate(grid, sources, 0, 1, seed);
 			assertEquals(RockfallSimulation.MAX_STONES, tracks.size());
 			assertEquals(tracks.size(), tracks.stream().map(t -> t.target()).distinct().count());
-			assertEquals(8, tracks.getLast().points().get(1).time(), .00001f);
+			assertEquals(8, tracks.get(tracks.size() - 1).points().get(1).time(), .00001f);
 			var authoritative = largeGrid();
 			for (var track : tracks.stream().sorted(java.util.Comparator.comparingDouble(RockfallSimulation.Track::end).thenComparingInt(t -> t.target().y())).toList()) {
 				assertTrue(authoritative.canDeposit(track.target()), "Large batches must settle in authoritative support order");

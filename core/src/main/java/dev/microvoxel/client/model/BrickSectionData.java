@@ -86,7 +86,7 @@ public final class BrickSectionData {
 
 	/** Packs 4-bit block light, 4-bit sky light, and normalized AO [0..1] into 16 bits. */
 	public static int packLight16(int blockLight4, int skyLight4, float ao) {
-		int aoByte = Math.clamp(Math.round(ao * 255.0f), 0, 255);
+		int aoByte = dev.microvoxel.MathCompat.clamp(Math.round(ao * 255.0f), 0, 255);
 		return (blockLight4 & 0xF) | ((skyLight4 & 0xF) << 4) | (aoByte << 8);
 	}
 

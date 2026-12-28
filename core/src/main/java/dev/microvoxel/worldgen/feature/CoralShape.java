@@ -276,7 +276,7 @@ public final class CoralShape {
 		double big = Math.sqrt(Math.max(1, grown));
 		int count = (int) ((4 + random.nextInt(row ? 4 : 8)) * big);
 		double tall = Math.min(top - 1, between(10, 26) * grown * scale), apart = between(3, 4.2) * big * scale, splay = between(0.02, 0.26);
-		double turn = between(0, Math.TAU), bow = between(-0.07, 0.07) / scale, drift = between(0.02, 0.1);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU), bow = between(-0.07, 0.07) / scale, drift = between(0.02, 0.1);
 		// Of eighths, each has a lip about it every so often, where it was open at the top before it grew on.
 		int every = scale == 1 ? 0 : 5 + random.nextInt(4), at = scale == 1 ? 0 : random.nextInt(every);
 		for (int pipe = 0; pipe < count; pipe++) {
@@ -294,7 +294,7 @@ public final class CoralShape {
 				z = Math.sin(angle) * out;
 				share = 1 - 0.6 * Math.pow(pipe / (double) count, 0.7);
 			}
-			double high = Math.clamp(tall * share * between(0.8, 1.1), 3 * scale, top), size = high / scale;
+			double high = dev.microvoxel.MathCompat.clamp(tall * share * between(0.8, 1.1), 3 * scale, top), size = high / scale;
 			int width = size >= 36 && random.nextDouble() < 0.6 ? 6 : size >= 24 && random.nextDouble() < 0.6 ? 5
 					: size >= 13 && random.nextDouble() < 0.6 ? 4 : size >= 6 && random.nextDouble() < 0.75 ? 3 : 2;
 			// They part as they go up, and the water has them all over a little.
@@ -314,7 +314,7 @@ public final class CoralShape {
 		double half = width / 2.0, snap = width % 2 == 0 ? 0 : 0.5;
 		for (int y = -under; y <= last; y++) {
 			// It turns upright as it goes up, and is upright where it is open.
-			double up = Math.clamp(y / (double) Math.max(1, last - bore), 0, 1), out = 1 - (1 - up) * (1 - up);
+			double up = dev.microvoxel.MathCompat.clamp(y / (double) Math.max(1, last - bore), 0, 1), out = 1 - (1 - up) * (1 - up);
 			// Its middle is at the middle of a cell or at a corner of one, so that it is as wide all the way up.
 			double middleX = Math.floor(x + awayX * out - snap + 0.5) + snap, middleZ = Math.floor(z + awayZ * out - snap + 0.5) + snap;
 			boolean ring = every > 0 && y > scale && y < last - 1 && (y + at) % every == 0;
@@ -342,7 +342,7 @@ public final class CoralShape {
 		double first = Math.min(24, (between(5.5, 10) + (random.nextDouble() < 0.25 ? between(1, 3.5) : 0)) * grown) * scale;
 		for (int lobe = 0; lobe < lobes; lobe++) {
 			wide[lobe] = Math.max(2.6 * scale, lobe == 0 ? first : first * between(0.5, 0.8));
-			double away = lobe == 0 ? 0 : (first + wide[lobe]) * between(0.5, 0.72), way = between(0, Math.TAU);
+			double away = lobe == 0 ? 0 : (first + wide[lobe]) * between(0.5, 0.72), way = between(0, dev.microvoxel.MathCompat.TAU);
 			x[lobe] = centre + Math.cos(way) * away;
 			z[lobe] = centre + Math.sin(way) * away;
 			deep[lobe] = wide[lobe] * between(0.8, 1);
@@ -353,7 +353,7 @@ public final class CoralShape {
 			cos[lobe] = Math.cos(turn);
 			sin[lobe] = Math.sin(turn);
 		}
-		double lumps = between(0.03, 0.1), lumpX = between(0, Math.TAU), lumpZ = between(0, Math.TAU), lumpWide = between(2.5, 4.5) * scale;
+		double lumps = between(0.03, 0.1), lumpX = between(0, dev.microvoxel.MathCompat.TAU), lumpZ = between(0, dev.microvoxel.MathCompat.TAU), lumpWide = between(2.5, 4.5) * scale;
 		// As far as any of it goes, with the lumps on it.
 		int reach = 0, tall = 0;
 		for (int lobe = 0; lobe < lobes; lobe++) {
@@ -392,14 +392,14 @@ public final class CoralShape {
 		// The furrows are where waves that go three ways cancel each other, which is along lines that wander and
 		// close on themselves. They are one cell deep, and so are cut from the cells that have water next to them. Of
 		// eighths they are as fine as those, and closer together than they could be of quarters.
-		double length = Math.TAU / between(5.5, 8.5) * (scale == 1 ? 1 : 0.7), narrow = between(0.42, 0.6);
+		double length = dev.microvoxel.MathCompat.TAU / between(5.5, 8.5) * (scale == 1 ? 1 : 0.7), narrow = between(0.42, 0.6);
 		double[] wave = new double[12];
 		for (int each = 0; each < 3; each++) {
-			double around = between(0, Math.TAU), up = between(-0.9, 0.9), level = Math.sqrt(1 - up * up);
+			double around = between(0, dev.microvoxel.MathCompat.TAU), up = between(-0.9, 0.9), level = Math.sqrt(1 - up * up);
 			wave[each * 4] = Math.cos(around) * level * length;
 			wave[each * 4 + 1] = up * length;
 			wave[each * 4 + 2] = Math.sin(around) * level * length;
-			wave[each * 4 + 3] = between(0, Math.TAU);
+			wave[each * 4 + 3] = between(0, dev.microvoxel.MathCompat.TAU);
 		}
 		IntArrayList furrowed = new IntArrayList();
 		for (int cellY = scale; cellY < tall; cellY++) {
@@ -443,7 +443,7 @@ public final class CoralShape {
 			int on = tower ? Math.max(0, number - 1 - random.nextInt(2)) : random.nextInt(number);
 			// The later ones are smaller.
 			int size = (int) ((4 + random.nextInt(number * 3 < count ? 4 : 3)) * big * scale);
-			double around = between(0, Math.TAU), up = between(tower ? 0.25 : -0.35, 1), level = Math.sqrt(1 - up * up);
+			double around = between(0, dev.microvoxel.MathCompat.TAU), up = between(tower ? 0.25 : -0.35, 1), level = Math.sqrt(1 - up * up);
 			double away = (across[on] + size) / 2.0 * between(0.7, 0.88), snap = size % 2 == 0 ? 0 : 0.5;
 			// Each is about the middle of a cell or a corner of one, which is what makes it round.
 			double nextX = Math.floor(x[on] + Math.cos(around) * level * away - snap + 0.5) + snap;
@@ -492,13 +492,13 @@ public final class CoralShape {
 	private void flames() {
 		int blades = 3 + random.nextInt(4) + (grown > 1.2 ? 2 : 0);
 		// Of eighths its sheets are as thin as those, and wave as they do of quarters.
-		double tall = Math.min(top - 1, between(10, 22) * grown * scale), turn = between(0, Math.TAU);
+		double tall = Math.min(top - 1, between(10, 22) * grown * scale), turn = between(0, dev.microvoxel.MathCompat.TAU);
 		ball(centre, 0.5 * scale, centre, 1.6 * scale);
 		limb(centre, -under, centre, 1.6 * scale, centre, 0, centre, 1.6 * scale);
 		for (int blade = 0; blade < blades; blade++) {
-			double way = turn + Math.TAU * blade / blades + between(-0.35, 0.35), length = between(5, 11) * Math.max(0.5 + 0.5 * grown, grown) * scale;
+			double way = turn + dev.microvoxel.MathCompat.TAU * blade / blades + between(-0.35, 0.35), length = between(5, 11) * Math.max(0.5 + 0.5 * grown, grown) * scale;
 			double wave = between(4, 7.5) * scale, swing = between(0.3, 0.9) * scale, curl = between(-0.11, 0.11) / scale, roll = between(-0.45, 0.45) / scale;
-			double phase = between(0, Math.TAU), tips = between(2.6, 4.6) * scale, tipPhase = between(0, Math.TAU), high = tall * between(0.6, 1);
+			double phase = between(0, dev.microvoxel.MathCompat.TAU), tips = between(2.6, 4.6) * scale, tipPhase = between(0, dev.microvoxel.MathCompat.TAU), high = tall * between(0.6, 1);
 			int steps = (int) Math.ceil(length / 0.5), most = (int) Math.ceil(high) + under + 1, before = 0;
 			double[] lastX = new double[most], lastZ = new double[most];
 			double x = centre + Math.cos(way) * 0.6 * scale, z = centre + Math.sin(way) * 0.6 * scale;
@@ -508,12 +508,12 @@ public final class CoralShape {
 				z += Math.sin(heading) * 0.5;
 				// Highest some way out, and with points all along its top.
 				double crest = high * Math.pow(Math.sin(Math.PI * (0.14 + 0.78 * along)), 0.7) * (0.68 + 0.32 * Math.abs(Math.sin(far / tips * Math.PI + tipPhase)));
-				int cells = Math.clamp((int) Math.round(crest), 1, top) + under;
+				int cells = dev.microvoxel.MathCompat.clamp((int) Math.round(crest), 1, top) + under;
 				double belowX = 0, belowZ = 0;
 				for (int cell = 0; cell < cells; cell++) {
 					int y = cell - under;
 					// It waves more the higher up it is, and not at the same places as under that.
-					double aside = (0.15 + 1.5 * Math.max(0, y) / tall) * swing * Math.sin(Math.TAU * far / wave + roll * y + phase);
+					double aside = (0.15 + 1.5 * Math.max(0, y) / tall) * swing * Math.sin(dev.microvoxel.MathCompat.TAU * far / wave + roll * y + phase);
 					double atX = x - Math.sin(heading) * aside, atZ = z + Math.cos(heading) * aside;
 					// A sheet is one cell thick, and is of a piece: each place on it is gone to from the one before
 					// it and from the one under it.
@@ -538,16 +538,16 @@ public final class CoralShape {
 		double across = current + Math.PI / 2 + between(-0.3, 0.3), sideX = Math.cos(across), sideZ = Math.sin(across);
 		// A block or two high, a few for an old one. It is as fine as its cells are whatever its size, as the
 		// ribs are as far apart as they are wherever there are as many cells between them.
-		double tall = Math.min(top - 1, Math.clamp(between(7, 10) * grown, 7, 12) * scale);
+		double tall = Math.min(top - 1, dev.microvoxel.MathCompat.clamp(between(7, 10) * grown, 7, 12) * scale);
 		double stem = Math.min(tall * 0.2, between(1, 2) * scale), far = tall - stem;
 		double spread = between(0.9, 1.3), lean = between(-0.2, 0.2);
 		// It is not flat, but hollow as a hand is that is held out.
 		double cup = between(-0.15, 0.15) / far, tilt = between(-0.12, 0.12);
 		// How far apart ribs are at the least, how far along them it is from one tie to the next, and how they wave.
-		double apart = between(1.9, 2.5), sway = between(0.02, 0.07), wave = between(2.5, 5) * scale, phase = between(0, Math.TAU);
+		double apart = between(1.9, 2.5), sway = between(0.02, 0.07), wave = between(2.5, 5) * scale, phase = between(0, dev.microvoxel.MathCompat.TAU);
 		int ties = 3 + random.nextInt(2);
 		// Its edge is not round, but goes in and out.
-		double three = between(0, Math.TAU), five = between(0, Math.TAU), deep = between(0.08, 0.2);
+		double three = between(0, dev.microvoxel.MathCompat.TAU), five = between(0, dev.microvoxel.MathCompat.TAU), deep = between(0.08, 0.2);
 		double thick = scale == 1 ? 1.1 : 1.6;
 		limb(centre, -under, centre, thick, centre, 0, centre, thick);
 		limb(centre, 0, centre, thick, centre, stem, centre, thick * 0.75);
@@ -614,11 +614,11 @@ public final class CoralShape {
 		double big = Math.sqrt(Math.max(1, grown));
 		int stems = 3 + random.nextInt(3) + (grown > 1.5 ? 2 : 0), more = grown > 1.5 ? 1 : 0;
 		// Of eighths it thins to tips as fine as those.
-		double tall = Math.min(top - 1, between(11, 24) * grown * scale), turn = between(0, Math.TAU);
+		double tall = Math.min(top - 1, between(11, 24) * grown * scale), turn = between(0, dev.microvoxel.MathCompat.TAU);
 		ball(centre, 0.6 * big * scale, centre, 2 * big * scale);
 		limb(centre, -under, centre, 1.7 * big * scale, centre, 0, centre, 1.7 * big * scale);
 		for (int stem = 0; stem < stems; stem++) {
-			antler(centre, 0.5 * scale, centre, turn + Math.TAU * stem / stems + between(-0.4, 0.4), between(0.5, 1), tall * between(0.75, 1.1),
+			antler(centre, 0.5 * scale, centre, turn + dev.microvoxel.MathCompat.TAU * stem / stems + between(-0.4, 0.4), between(0.5, 1), tall * between(0.75, 1.1),
 					between(1.05, 1.35) * big * scale, 2 + random.nextInt(2) + more);
 		}
 	}
@@ -659,13 +659,13 @@ public final class CoralShape {
 	/** A plate on a stem, wide and thin, with ribs under it that hold it up. */
 	private void table() {
 		double big = Math.sqrt(Math.max(1, grown));
-		double stem = Math.clamp(between(5, 11) * grown * scale, 4 * scale, Math.max(4 * scale, top - 3 * scale)), thick = between(1.1, 1.9) * big * scale;
-		double leaning = between(0, Math.TAU), lean = between(0, 0.25) * stem;
+		double stem = dev.microvoxel.MathCompat.clamp(between(5, 11) * grown * scale, 4 * scale, Math.max(4 * scale, top - 3 * scale)), thick = between(1.1, 1.9) * big * scale;
+		double leaning = between(0, dev.microvoxel.MathCompat.TAU), lean = between(0, 0.25) * stem;
 		double overX = centre + Math.cos(leaning) * lean, overZ = centre + Math.sin(leaning) * lean;
 		limb(centre, -under, centre, thick + 0.6 * scale, centre, 0, centre, thick + 0.6 * scale);
 		limb(centre, 0, centre, thick + 0.5 * scale, overX, stem, overZ, thick);
 		// Not with its stem under the middle of it, more often than not.
-		double wide = Math.min(30, between(6, 12.5) * grown) * scale, off = between(0, 0.3) * wide, offWay = between(0, Math.TAU);
+		double wide = Math.min(30, between(6, 12.5) * grown) * scale, off = between(0, 0.3) * wide, offWay = between(0, dev.microvoxel.MathCompat.TAU);
 		plate(overX + Math.cos(offWay) * off, stem, overZ + Math.sin(offWay) * off, wide, overX, overZ);
 		if (random.nextDouble() < (grown > 1.2 ? 0.5 : 0.2) && stem + 6 * scale < top) {
 			// A second one over the first, and smaller.
@@ -678,8 +678,8 @@ public final class CoralShape {
 	/** @param stemX where the stem is that it is on, which is not where its middle is */
 	private void plate(double x, double y, double z, double wide, double stemX, double stemZ) {
 		// Hollow as a dish, or the other way up, and not level.
-		double dish = between(-0.8, 2.4) * scale, tilted = between(0, Math.TAU), tilt = between(0, 0.1);
-		double two = between(0, Math.TAU), three = between(0, Math.TAU), five = between(0, Math.TAU);
+		double dish = between(-0.8, 2.4) * scale, tilted = between(0, dev.microvoxel.MathCompat.TAU), tilt = between(0, 0.1);
+		double two = between(0, dev.microvoxel.MathCompat.TAU), three = between(0, dev.microvoxel.MathCompat.TAU), five = between(0, dev.microvoxel.MathCompat.TAU);
 		int span = (int) Math.ceil(wide * 1.35) + 1, across = span * 2 + 1, none = Integer.MIN_VALUE;
 		int[] level = new int[across * across];
 		for (int stepZ = -span; stepZ <= span; stepZ++) {
@@ -716,11 +716,11 @@ public final class CoralShape {
 			}
 		}
 		int ribs = 4 + random.nextInt(4);
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int rib = 0; rib < ribs; rib++) {
-			double way = turn + Math.TAU * rib / ribs + between(-0.3, 0.3), out = wide * between(0.4, 0.75);
+			double way = turn + dev.microvoxel.MathCompat.TAU * rib / ribs + between(-0.3, 0.3), out = wide * between(0.4, 0.75);
 			int stepX = floor(Math.cos(way) * out), stepZ = floor(Math.sin(way) * out);
-			int under = level[Math.clamp(stepX, -span, span) + span + (Math.clamp(stepZ, -span, span) + span) * across];
+			int under = level[dev.microvoxel.MathCompat.clamp(stepX, -span, span) + span + (dev.microvoxel.MathCompat.clamp(stepZ, -span, span) + span) * across];
 			if (under != none) {
 				limb(stemX, y - between(2, 4) * scale, stemZ, 0.8, floor(x) + stepX + 0.5, under - 0.5, floor(z) + stepZ + 0.5, 0.45);
 			}
@@ -730,14 +730,14 @@ public final class CoralShape {
 	/** Broad flat limbs on a short trunk, that reach out with the water, part, and turn up at their ends, as an elk's antlers do. */
 	private void elkhorn() {
 		double big = Math.sqrt(Math.max(1, grown));
-		double trunk = Math.clamp(between(2, 5) * big * scale, scale, Math.max(scale, top - 3 * scale)), thick = between(1.1, 1.5) * big * scale;
+		double trunk = dev.microvoxel.MathCompat.clamp(between(2, 5) * big * scale, scale, Math.max(scale, top - 3 * scale)), thick = between(1.1, 1.5) * big * scale;
 		limb(centre, -under, centre, thick + 0.5 * scale, centre, 0, centre, thick + 0.5 * scale);
 		limb(centre, 0, centre, thick + 0.4 * scale, centre, trunk, centre, thick);
 		int limbs = 2 + random.nextInt(3) + (grown > 1.3 ? 1 : 0), forks = grown > 1.2 ? 3 : 2;
-		double turn = between(0, Math.TAU);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int each = 0; each < limbs; each++) {
 			// All round, and over a little to where the water goes.
-			double way = turn + Math.TAU * each / limbs + between(-0.3, 0.3);
+			double way = turn + dev.microvoxel.MathCompat.TAU * each / limbs + between(-0.3, 0.3);
 			way += Math.sin(current - way) * 0.4;
 			paddle(centre, trunk, centre, way, between(0.45, 0.8), Math.min(26, between(6, 11) * grown) * scale, between(1.3, 1.7) * scale,
 					between(0.9, 1.2) * big * scale, between(2.6, 3.2) * big * scale, forks);
@@ -791,7 +791,7 @@ public final class CoralShape {
 			for (int z = floor(Math.min(fromZ, toZ) - reach); z <= endZ; z++) {
 				for (int x = floor(Math.min(fromX, toX) - reach); x <= endX; x++) {
 					double offX = x + 0.5 - fromX, offY = y + 0.5 - fromY, offZ = z + 0.5 - fromZ;
-					double along = length == 0 ? 0 : Math.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
+					double along = length == 0 ? 0 : dev.microvoxel.MathCompat.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
 					double awayX = offX - along * alongX, awayY = offY - along * alongY, awayZ = offZ - along * alongZ;
 					double wide = fromWide + along * (toWide - fromWide), across = (awayX * sideX + awayZ * sideZ) / wide;
 					if (Math.abs(across) > 1) {
@@ -818,7 +818,7 @@ public final class CoralShape {
 		double small = between(2.5, 4) * scale, large = Math.min(14 * scale, between(5.5, 9) * grown * scale);
 		boolean vase = random.nextBoolean();
 		// The golden angle, or near it, so that no leaf is over another for long.
-		double turn = between(0, Math.TAU), spin = between(2.2, 2.6) * (random.nextBoolean() ? 1 : -1);
+		double turn = between(0, dev.microvoxel.MathCompat.TAU), spin = between(2.2, 2.6) * (random.nextBoolean() ? 1 : -1);
 		double cup = between(0.15, 0.45), curl = between(0.4, 1.2), across = between(0.8, 1.25);
 		double highest = low;
 		for (int leaf = 0; leaf < leaves; leaf++) {
@@ -843,7 +843,7 @@ public final class CoralShape {
 	 * @param curl   how much it turns up at its end and its sides
 	 */
 	private void petal(double y, double way, double far, double across, double cup, double curl) {
-		double cos = Math.cos(way), sin = Math.sin(way), half = far * across / 2, wavy = between(0, Math.TAU), waves = 5 + random.nextInt(4);
+		double cos = Math.cos(way), sin = Math.sin(way), half = far * across / 2, wavy = between(0, dev.microvoxel.MathCompat.TAU), waves = 5 + random.nextInt(4);
 		int span = (int) Math.ceil(far) + 1, wide = span * 2 + 1, none = Integer.MIN_VALUE;
 		int[] level = new int[wide * wide];
 		for (int stepZ = -span; stepZ <= span; stepZ++) {
@@ -892,7 +892,7 @@ public final class CoralShape {
 		limb(centre, 0, centre, radius + 0.4 * scale, centre, trunk, centre, radius * 1.15);
 		int arms = 2 + random.nextInt(2) + (grown > 1.3 ? 1 : 0), forks = grown > 1.2 ? 3 : 2;
 		for (int arm = 0; arm < arms; arm++) {
-			double way = bush ? across + Math.TAU * arm / arms + between(-0.4, 0.4) : across + (arm % 2) * Math.PI + between(-0.3, 0.3);
+			double way = bush ? across + dev.microvoxel.MathCompat.TAU * arm / arms + between(-0.4, 0.4) : across + (arm % 2) * Math.PI + between(-0.3, 0.3);
 			rod(centre, trunk, centre, way, between(1.5, 4) * big * scale, tall * between(0.7, 1), radius, forks, bush, across);
 		}
 		// And the trunk goes on up between them.
@@ -925,7 +925,7 @@ public final class CoralShape {
 			}
 			if (forks > 0 && y >= next && high - y > 3 * scale) {
 				// To one side and then the other.
-				double branch = bush ? between(0, Math.TAU) : across + (side > 0 ? 0 : Math.PI) + between(-0.3, 0.3);
+				double branch = bush ? between(0, dev.microvoxel.MathCompat.TAU) : across + (side > 0 ? 0 : Math.PI) + between(-0.3, 0.3);
 				rod(x, y, z, branch, out == 0 ? between(1.5, 3) * scale : out * between(0.5, 0.8), y + (high - y) * between(0.55, 0.9), radius * 0.92, forks - 1, bush, across);
 				side = -side;
 				forks--;
@@ -939,7 +939,7 @@ public final class CoralShape {
 	/** Polyps about a rod where it is, a cell out of it here and there. */
 	private void polyps(double x, double y, double z, double radius, int count) {
 		for (int each = 0; each < count; each++) {
-			double angle = between(0, Math.TAU), out = radius + 0.4;
+			double angle = between(0, dev.microvoxel.MathCompat.TAU), out = radius + 0.4;
 			set(floor(x + Math.cos(angle) * out), floor(y + between(-0.5, 0.5)), floor(z + Math.sin(angle) * out));
 		}
 	}
@@ -951,23 +951,23 @@ public final class CoralShape {
 	private void pillars() {
 		double big = Math.sqrt(Math.max(1, grown));
 		int count = (int) ((2 + random.nextInt(6)) * big);
-		double tall = Math.min(top - 1, between(10, 28) * grown * scale), thickest = between(1.5, 2.3) * scale, turn = between(0, Math.TAU);
+		double tall = Math.min(top - 1, between(10, 28) * grown * scale), thickest = between(1.5, 2.3) * scale, turn = between(0, dev.microvoxel.MathCompat.TAU);
 		double apart = thickest * between(2, 2.6), lean = between(0, 0.05);
 		for (int pillar = 0; pillar < count; pillar++) {
 			// About the oldest of them, which is the tallest and the thickest.
 			double out = apart * 0.8 * Math.sqrt(pillar), angle = turn + pillar * 2.4 + between(-0.3, 0.3), share = 1 - 0.6 * Math.pow(pillar / (double) count, 0.8);
 			double x = centre + Math.cos(angle) * out, z = centre + Math.sin(angle) * out, radius = Math.max(scale, thickest * between(0.75, 1) * (1 - 0.3 * pillar / count));
-			column(x, z, Math.clamp(tall * share * between(0.8, 1.1), Math.min(3 * scale, top - 1), top - 1), radius, lean);
+			column(x, z, dev.microvoxel.MathCompat.clamp(tall * share * between(0.8, 1.1), Math.min(3 * scale, top - 1), top - 1), radius, lean);
 		}
 	}
 
 	/** @param lean how far over it is with the water, of how high */
 	private void column(double x, double z, double high, double radius, double lean) {
-		double wobble = between(0, Math.TAU), every = between(10, 18) * scale, fur = scale == 1 ? 0 : 0.3;
+		double wobble = between(0, dev.microvoxel.MathCompat.TAU), every = between(10, 18) * scale, fur = scale == 1 ? 0 : 0.3;
 		int span = (int) Math.ceil(radius + 2 + lean * high + 0.4 * scale);
 		for (int y = -under; y < high; y++) {
 			// Over a little with the water, and not quite straight.
-			double up = Math.max(0, y), wave = 0.4 * scale * Math.sin(up / every * Math.TAU + wobble);
+			double up = Math.max(0, y), wave = 0.4 * scale * Math.sin(up / every * dev.microvoxel.MathCompat.TAU + wobble);
 			double middleX = x + Math.cos(current) * lean * up + Math.cos(wobble) * wave, middleZ = z + Math.sin(current) * lean * up + Math.sin(wobble) * wave;
 			// Wider at its foot, and round at its top.
 			double dome = y + 0.5 - (high - radius), round = dome > 0 ? Math.sqrt(Math.max(0, radius * radius - dome * dome)) : y < scale ? radius + 0.5 * scale : radius;
@@ -989,7 +989,7 @@ public final class CoralShape {
 	private void hammers() {
 		double big = Math.sqrt(Math.max(1, grown));
 		int tentacles = (int) ((9 + random.nextInt(7)) * big);
-		double foot = 0.5 * scale, middle = Math.min(top - 4 * scale, 1.5 * big * scale), turn = between(0, Math.TAU);
+		double foot = 0.5 * scale, middle = Math.min(top - 4 * scale, 1.5 * big * scale), turn = between(0, dev.microvoxel.MathCompat.TAU);
 		ball(centre, foot, centre, 1.3 * big * scale);
 		limb(centre, -under, centre, 1.3 * big * scale, centre, 0, centre, 1.3 * big * scale);
 		limb(centre, foot, centre, 1.2 * big * scale, centre, middle, centre, big * scale);
@@ -1031,11 +1031,11 @@ public final class CoralShape {
 	private void mushroom() {
 		double big = Math.sqrt(Math.max(1, grown));
 		boolean slipper = random.nextDouble() < 0.25;
-		double wide = Math.clamp(between(2.2, 3.8) * big * (slipper ? 1.35 : 1), 2.2, 6.5) * scale, narrow = wide * (slipper ? between(0.55, 0.65) : between(0.8, 1));
+		double wide = dev.microvoxel.MathCompat.clamp(between(2.2, 3.8) * big * (slipper ? 1.35 : 1), 2.2, 6.5) * scale, narrow = wide * (slipper ? between(0.55, 0.65) : between(0.8, 1));
 		double turn = between(0, Math.PI), cos = Math.cos(turn), sin = Math.sin(turn), dome = between(0.55, 0.95) * scale;
 		// Three or four cells apart at its edge, and as many long ones as short.
 		int ridges = 2 * Math.max(5, (int) Math.round(Math.PI * (wide + narrow) / 2 / 3.5 * between(0.9, 1.1)));
-		double phase = between(0, Math.TAU);
+		double phase = between(0, dev.microvoxel.MathCompat.TAU);
 		limb(centre, -under, centre, scale, centre, 0, centre, scale);
 		int span = (int) Math.ceil(wide) + 1;
 		for (int cellZ = centre - span; cellZ <= centre + span; cellZ++) {
@@ -1053,9 +1053,9 @@ public final class CoralShape {
 				}
 				if (scale != 1 && !mouth) {
 					// How far it is round from the ridge nearest it, in cells there.
-					double around = (ridges * angle + phase) / Math.TAU, nearest = Math.rint(around);
+					double around = (ridges * angle + phase) / dev.microvoxel.MathCompat.TAU, nearest = Math.rint(around);
 					boolean longer = ((long) nearest & 1) == 0;
-					if (Math.abs(around - nearest) * Math.TAU / ridges * far * (wide + narrow) / 2 < 0.55 && far > (longer ? 0.15 : 0.45)) {
+					if (Math.abs(around - nearest) * dev.microvoxel.MathCompat.TAU / ridges * far * (wide + narrow) / 2 < 0.55 && far > (longer ? 0.15 : 0.45)) {
 						set(cellX, high + 1, cellZ);
 					}
 				}
@@ -1068,17 +1068,17 @@ public final class CoralShape {
 	 * down it and ledges about it, and now and then a way through under it.
 	 */
 	private void mound() {
-		double high = Math.clamp(top * between(0.35, 0.85), 4, Math.max(4, top - 8));
+		double high = dev.microvoxel.MathCompat.clamp(top * between(0.35, 0.85), 4, Math.max(4, top - 8));
 		wide = Math.min(16, between(8, 13) + high * between(0.08, 0.28));
 		double waist = hill(2, 2, high, wide);
 		// And lower ones against it, as it was not built all at once, nor from one place.
 		for (int more = random.nextInt(4); more > 0; more--) {
-			double way = between(0, Math.TAU), far = wide * between(0.55, 1);
+			double way = between(0, dev.microvoxel.MathCompat.TAU), far = wide * between(0.55, 1);
 			hill(2 + Math.cos(way) * far, 2 + Math.sin(way) * far, Math.max(4, high * between(0.25, 0.7)), wide * between(0.5, 0.8));
 		}
 		if (wide * waist >= 8 && high >= 22 && random.nextDouble() < 0.3) {
 			// A way through under it, that a fish may go by.
-			double bore = between(4.5, Math.min(7, wide * waist - 3.5)), way = between(0, Math.TAU), at = bore * between(0.5, 0.8);
+			double bore = between(4.5, Math.min(7, wide * waist - 3.5)), way = between(0, dev.microvoxel.MathCompat.TAU), at = bore * between(0.5, 0.8);
 			double cos = Math.cos(way), sin = Math.sin(way);
 			for (int cellY = 0; cellY <= at + bore; cellY++) {
 				for (int cellZ = 2 - HILL; cellZ < 2 + HILL; cellZ++) {
@@ -1102,9 +1102,9 @@ public final class CoralShape {
 	private double hill(double atX, double atZ, double high, double wide) {
 		double waist = between(0.6, 0.95), crown = between(0.9, 1.12), shoulder = between(0.5, 0.8);
 		double two = between(0.05, 0.18), three = between(0.04, 0.14), five = between(0.02, 0.08), twist = between(-0.05, 0.05);
-		double twoAt = between(0, Math.TAU), threeAt = between(0, Math.TAU), fiveAt = between(0, Math.TAU);
-		double ledge = between(0, 3), every = between(6, 11), ledgeAt = between(0, Math.TAU);
-		double sway = between(0, 3), swayAt = between(0, Math.TAU), swayWay = between(0, Math.TAU);
+		double twoAt = between(0, dev.microvoxel.MathCompat.TAU), threeAt = between(0, dev.microvoxel.MathCompat.TAU), fiveAt = between(0, dev.microvoxel.MathCompat.TAU);
+		double ledge = between(0, 3), every = between(6, 11), ledgeAt = between(0, dev.microvoxel.MathCompat.TAU);
+		double sway = between(0, 3), swayAt = between(0, dev.microvoxel.MathCompat.TAU), swayWay = between(0, dev.microvoxel.MathCompat.TAU);
 		for (int cellY = -UNDER; cellY < high; cellY++) {
 			double up = Math.max(0, cellY + 0.5) / high, low = up / shoulder, over = (up - shoulder) / (1 - shoulder);
 			if (up >= 1) {
@@ -1147,12 +1147,12 @@ public final class CoralShape {
 	 * @param sunk how far down the mound is to be, by which a cell is of one block or of another
 	 */
 	private void garden(int sunk) {
-		int most = Math.clamp((int) (wide * wide / 22), 4, 12), fed = 0;
+		int most = dev.microvoxel.MathCompat.clamp((int) (wide * wide / 22), 4, 12), fed = 0;
 		long[] feet = new long[most];
 		CoralShape[] colonies = new CoralShape[most];
 		byte[] of = new byte[most];
 		for (int tries = most * 6; tries > 0 && fed < most; tries--) {
-			double way = between(0, Math.TAU), far = wide * 1.6 * Math.sqrt(random.nextDouble());
+			double way = between(0, dev.microvoxel.MathCompat.TAU), far = wide * 1.6 * Math.sqrt(random.nextDouble());
 			int blockX = floor((2 + Math.cos(way) * far) / 4), blockZ = floor((2 + Math.sin(way) * far) / 4), low = Integer.MAX_VALUE;
 			boolean taken = false;
 			for (int other = 0; other < fed; other++) {
@@ -1198,7 +1198,7 @@ public final class CoralShape {
 	private void paint() {
 		// Each of those where it got the better of the others.
 		int first = random.nextInt(CORALS), second = (first + 1 + random.nextInt(CORALS - 1)) % CORALS, third = random.nextInt(CORALS);
-		double alongX = between(0.5, 0.9), alongZ = between(0.5, 0.9), atX = between(0, Math.TAU), atY = between(0, Math.TAU), atZ = between(0, Math.TAU);
+		double alongX = between(0.5, 0.9), alongZ = between(0.5, 0.9), atX = between(0, dev.microvoxel.MathCompat.TAU), atY = between(0, dev.microvoxel.MathCompat.TAU), atZ = between(0, dev.microvoxel.MathCompat.TAU);
 		for (Long2LongMap.Entry entry : cells.long2LongEntrySet()) {
 			long block = entry.getLongKey();
 			// A block is of whichever has the most of it.
@@ -1235,7 +1235,7 @@ public final class CoralShape {
 			for (int z = floor(Math.min(fromZ, toZ) - reach); z <= endZ; z++) {
 				for (int x = floor(Math.min(fromX, toX) - reach); x <= endX; x++) {
 					double offX = x + 0.5 - fromX, offY = y + 0.5 - fromY, offZ = z + 0.5 - fromZ;
-					double along = length == 0 ? 0 : Math.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
+					double along = length == 0 ? 0 : dev.microvoxel.MathCompat.clamp((offX * alongX + offY * alongY + offZ * alongZ) / length, 0, 1);
 					double awayX = offX - along * alongX, awayY = offY - along * alongY, awayZ = offZ - along * alongZ;
 					double radius = fromRadius + along * (toRadius - fromRadius);
 					if (awayX * awayX + awayY * awayY + awayZ * awayZ <= radius * radius) {

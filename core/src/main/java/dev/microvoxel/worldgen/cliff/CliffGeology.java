@@ -70,14 +70,14 @@ public final class CliffGeology {
 	}
 
 	public double reliefJava(double x, double y, double z) {
-		if (forced != null) return Math.clamp(forced.relief(x, y, z), -CliffRelief.CARVE, CliffRelief.REACH);
+		if (forced != null) return dev.microvoxel.MathCompat.clamp(forced.relief(x, y, z), -CliffRelief.CARVE, CliffRelief.REACH);
 		Blend blend = nearest(x, z);
-		if (blend.count == 0) return Math.clamp(blend.first.relief(x, y, z), -CliffRelief.CARVE, CliffRelief.REACH);
+		if (blend.count == 0) return dev.microvoxel.MathCompat.clamp(blend.first.relief(x, y, z), -CliffRelief.CARVE, CliffRelief.REACH);
 		double value = blend.first.relief(x, y, z);
 		for (int i = 0; i < blend.count; i++) {
 			if (blend.weights[i] > 0) value += blend.weights[i] * blend.others[i].relief(x, y, z);
 		}
-		return Math.clamp(value / blend.total, -CliffRelief.CARVE, CliffRelief.REACH);
+		return dev.microvoxel.MathCompat.clamp(value / blend.total, -CliffRelief.CARVE, CliffRelief.REACH);
 	}
 
 	/** Only good until the next blend is asked for: there is one, which each query is done with first. */
@@ -334,7 +334,7 @@ public final class CliffGeology {
 
 	private static long floor(double value) { return (long) Math.floor(value); }
 	private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
-	private static double smooth(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+	private static double smooth(double t) { t = dev.microvoxel.MathCompat.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 	private static double unit(long seed, long salt) { return (hash(seed, 0, 0, salt) >>> 11) * 0x1.0p-53; }
 	private static long hash(long seed, long a, long b, long salt) { return CliffRelief.hash(a, b, seed, salt); }
 }

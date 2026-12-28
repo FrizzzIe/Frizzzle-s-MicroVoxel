@@ -266,8 +266,8 @@ final class RockCubes {
 				double place = axes[out * 3 + axis] * depth + axes[across * 3 + axis] * a + axes[up * 3 + axis] * b;
 				positions[corner * 3 + axis] = Math.rint(((axis == 0 ? body.x() : axis == 1 ? body.y() : body.z()) + place) * RockSkin.GRID) / RockSkin.GRID;
 			}
-			texture[corner * 2] = (float) Math.clamp(inS, 0, 1);
-			texture[corner * 2 + 1] = (float) Math.clamp(1 - inT, 0, 1);
+			texture[corner * 2] = (float) dev.microvoxel.MathCompat.clamp(inS, 0, 1);
+			texture[corner * 2 + 1] = (float) dev.microvoxel.MathCompat.clamp(1 - inT, 0, 1);
 			RockSkin.place(texture, corner * 2, square, down, turn);
 		}
 		return new RockSkin.Piece(positions, texture, nx, ny, nz);

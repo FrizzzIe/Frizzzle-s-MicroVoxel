@@ -182,7 +182,7 @@ final class SectionPlaneMergerTest {
 					int payload = 1 + rng.nextInt(3);
 					int flags = payload == 1 ? (SectionPlaneMerger.ALLOW_U | SectionPlaneMerger.ALLOW_V)
 							: payload == 2 ? SectionPlaneMerger.ALLOW_U : 0;
-					int sl = Math.clamp(baseSl + rng.nextInt(3) - 1, 0, 15);
+					int sl = dev.microvoxel.MathCompat.clamp(baseSl + rng.nextInt(3) - 1, 0, 15);
 					int bl = rng.nextInt(3);
 					boolean occ = rng.nextInt(6) == 0;
 					int lightKey = SectionPlaneMerger.packLightKey(sl, bl, occ, flatMode);

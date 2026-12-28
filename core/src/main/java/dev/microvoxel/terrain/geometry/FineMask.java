@@ -112,7 +112,7 @@ public final class FineMask {
 
 	/** The eighth cells of a side that quarter cells of it fill, four of them to each (BMI2 PDEP). */
 	public static long up(int quarters) {
-		long e = Long.expand(quarters & 0xFFFFL, QUARTER_PACK);
+		long e = dev.microvoxel.MathCompat.expand(quarters & 0xFFFFL, QUARTER_PACK);
 		e |= e << 1;
 		return e | (e << 8);
 	}
@@ -121,7 +121,7 @@ public final class FineMask {
 	public static int down(long eighths) {
 		long b = eighths & (eighths >>> 1) & EVEN_X;
 		b = b & (b >>> 8) & QUARTER_PACK;
-		return (int) Long.compress(b, QUARTER_PACK);
+		return (int) dev.microvoxel.MathCompat.compress(b, QUARTER_PACK);
 	}
 
 	/**

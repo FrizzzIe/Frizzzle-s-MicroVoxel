@@ -23,10 +23,10 @@ public final class QuarterNavigation {
 		if (maxX <= 0.0 || minX >= 1.0 || maxZ <= 0.0 || minZ >= 1.0) {
 			return 0;
 		}
-		int x0 = Math.clamp((int) Math.floor(Math.max(0.0, minX) * 4.0 + 1e-7), 0, 3);
-		int x1 = Math.clamp((int) Math.ceil(Math.min(1.0, maxX) * 4.0 - 1e-7) - 1, 0, 3);
-		int z0 = Math.clamp((int) Math.floor(Math.max(0.0, minZ) * 4.0 + 1e-7), 0, 3);
-		int z1 = Math.clamp((int) Math.ceil(Math.min(1.0, maxZ) * 4.0 - 1e-7) - 1, 0, 3);
+		int x0 = dev.microvoxel.MathCompat.clamp((int) Math.floor(Math.max(0.0, minX) * 4.0 + 1e-7), 0, 3);
+		int x1 = dev.microvoxel.MathCompat.clamp((int) Math.ceil(Math.min(1.0, maxX) * 4.0 - 1e-7) - 1, 0, 3);
+		int z0 = dev.microvoxel.MathCompat.clamp((int) Math.floor(Math.max(0.0, minZ) * 4.0 + 1e-7), 0, 3);
+		int z1 = dev.microvoxel.MathCompat.clamp((int) Math.ceil(Math.min(1.0, maxZ) * 4.0 - 1e-7) - 1, 0, 3);
 		if (x0 > x1 || z0 > z1) {
 			return 0;
 		}
@@ -69,10 +69,10 @@ public final class QuarterNavigation {
 		if (maxX <= 0.0 || minX >= 1.0 || maxZ <= 0.0 || minZ >= 1.0) {
 			return -1.0;
 		}
-		int x0 = Math.clamp((int) Math.floor(Math.max(0.0, minX) * 8.0 + 1e-7), 0, 7);
-		int x1 = Math.clamp((int) Math.ceil(Math.min(1.0, maxX) * 8.0 - 1e-7) - 1, 0, 7);
-		int z0 = Math.clamp((int) Math.floor(Math.max(0.0, minZ) * 8.0 + 1e-7), 0, 7);
-		int z1 = Math.clamp((int) Math.ceil(Math.min(1.0, maxZ) * 8.0 - 1e-7) - 1, 0, 7);
+		int x0 = dev.microvoxel.MathCompat.clamp((int) Math.floor(Math.max(0.0, minX) * 8.0 + 1e-7), 0, 7);
+		int x1 = dev.microvoxel.MathCompat.clamp((int) Math.ceil(Math.min(1.0, maxX) * 8.0 - 1e-7) - 1, 0, 7);
+		int z0 = dev.microvoxel.MathCompat.clamp((int) Math.floor(Math.max(0.0, minZ) * 8.0 + 1e-7), 0, 7);
+		int z1 = dev.microvoxel.MathCompat.clamp((int) Math.ceil(Math.min(1.0, maxZ) * 8.0 - 1e-7) - 1, 0, 7);
 		if (x0 > x1 || z0 > z1) {
 			return -1.0;
 		}
