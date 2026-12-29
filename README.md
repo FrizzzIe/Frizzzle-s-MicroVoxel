@@ -60,9 +60,6 @@ Open-source under the **GNU AGPL v3.0**, built for both **Fabric** and **NeoForg
 | **Sodium** | `0.8.x` Deep Support | Enables direct meshing, zero-rebuild Full-Detail Range / half-resolution LOD, dark underground simplification, LOD Edge ring, and Simple Shadows. Other versions (e.g., `0.6.x`) are safely skipped without crashing, though Sodium-specific rendering options will be unavailable. |
 | **Iris Shaders** | Compatible | Pair with Sodium `0.8.x` to enable **Simple Shadows**, dramatically reducing shadow-map geometry overhead with shader packs. |
 | **Voxy / Distant Horizons / Frizzzle's Dream** | Compatible | Pair with Sodium `0.8.x` to use the **LOD Edge** option in the Rendering tab, eliminating sky-hole seams where real chunks meet distant LOD terrain. |
-| **MoreCulling** | Compatible | Automatically bypasses positionless face-culling caches for microvoxel carrier blocks. |
-| **Tellus** | `0.8.x` Compatible | Toggle microvoxel refinement for Tellus terrain in settings. |
-| **Ski / Point Blank** | Optional Integration | Supports deep powder snow trenches and snow condition tags (`microvoxel:wind_slab`, `microvoxel:snow_crust`), as well as bullet/explosion microvoxel craters. |
 
 ---
 

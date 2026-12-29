@@ -60,9 +60,6 @@
 | **Sodium** | `0.8.x` 深度支持 | 启用直接网格化、零重建高精度渲染范围 / 半精度 LOD、无光地下减面、LOD 交接环与简化阴影。其他版本（如 `0.6.x`）会被安全跳过，不崩溃但无法使用 Sodium 专属渲染选项。 |
 | **Iris Shaders** | 兼容 | 配合 Sodium `0.8.x` 可开启 **简化阴影**，大幅降低光影包阴影贴图几何开销。 |
 | **Voxy / Distant Horizons / Frizzzle's Dream** | 兼容 | 配合 Sodium `0.8.x` 可在渲染页调整 **LOD 交接环**，消除真实区块与远景 LOD 交界处的天空破洞接缝。 |
-| **MoreCulling** | 兼容 | 自动为微体素载体方块绕过无坐标面剔除缓存。 |
-| **Tellus** | `0.8.x` 兼容 | 可在设置中开关对 Tellus 地形的微体素细分支持。 |
-| **Ski / Point Blank** | 可选联动 | 支持深雪雪沟与雪况方块标签（`microvoxel:wind_slab`、`microvoxel:snow_crust`），以及弹着/爆炸微体素弹坑。 |
 
 ---
 
